@@ -7,7 +7,7 @@ import (
 )
 
 func (c *ControllerV1) GetDockerServiceStatus(ctx context.Context, req *v1.GetDockerServiceStatusReq) (res *v1.GetDockerServiceStatusRes, err error) {
-	status, err := c.dockerLogic.GetDockerServiceStatus()
+	status, err := c.logic.GetDockerServiceStatus()
 	if err != nil {
 		return nil, err
 	}

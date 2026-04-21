@@ -2,8 +2,16 @@ package cmd
 
 import (
 	"DockPad/internal/controller/auth"
+	"DockPad/internal/controller/compose"
+	"DockPad/internal/controller/containers"
 	"DockPad/internal/controller/docker"
+	"DockPad/internal/controller/images"
+	"DockPad/internal/controller/networks"
+	"DockPad/internal/controller/registry"
+	controllerService "DockPad/internal/controller/service"
+	"DockPad/internal/controller/system"
 	"DockPad/internal/controller/user"
+	"DockPad/internal/controller/volumes"
 	"DockPad/internal/middleware"
 	"DockPad/internal/service"
 	"context"
@@ -43,7 +51,15 @@ func (m *server) runApp(ctx context.Context, cmd *cli.Command) error {
 		group.Bind(
 			auth.NewV1(),
 			user.NewV1(),
+			compose.NewV1(),
+			containers.NewV1(),
 			docker.NewV1(),
+			images.NewV1(),
+			networks.NewV1(),
+			registry.NewV1(),
+			volumes.NewV1(),
+			controllerService.NewV1(),
+			system.NewV1(),
 		)
 	})
 	s.Run()

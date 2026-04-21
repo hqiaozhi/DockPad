@@ -6,11 +6,11 @@ import (
 )
 
 type ControllerV1 struct {
-	dockerLogic *dockerLogic.Docker
+	logic *dockerLogic.Docker
 }
 
 func NewV1() docker.IDockerV1 {
 	return &ControllerV1{
-		dockerLogic: dockerLogic.New(),
+		logic: dockerLogic.New(),
 	}
 }
