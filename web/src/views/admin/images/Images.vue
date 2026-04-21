@@ -52,8 +52,15 @@
         </el-table-column>
         <el-table-column prop="size" label="大小" width="100" />
         <el-table-column prop="created" label="创建时间" width="180" />
-        <el-table-column label="操作" width="200" fixed="right">
+        <el-table-column label="操作" width="280" fixed="right">
           <template #default="{ row }">
+            <el-button
+              type="info"
+              size="small"
+              @click="handleInfo(row)"
+            >
+              详情
+            </el-button>
             <el-button
               type="primary"
               size="small"
@@ -111,6 +118,12 @@
       </template>
     </el-dialog>
 
+    <el-dialog v-model="showInfoDialog" title="镜像详情" width="900px">
+      <div v-if="infoData" class="info-content">
+        <pre class="info-json">{{ JSON.stringify(infoData.data, null, 2) }}</pre>
+      </div>
+    </el-dialog>
+
     <el-dialog v-model="showSearchDialog" title="搜索远程镜像" width="600px">
       <div class="search-container">
         <el-input
@@ -153,6 +166,7 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import { Download, Search, Refresh } from "@element-plus/icons-vue";
 import {
   getImagesAPI,
+  getImageAPI,
   pullImageAPI,
   removeImageAPI,
   tagImageAPI,
@@ -172,6 +186,9 @@ const pullForm = ref({ image: "" });
 const showTagDialog = ref(false);
 const tagging = ref(false);
 const tagForm = ref({ name: "", target: "" });
+
+const showInfoDialog = ref(false);
+const infoData = ref<{ data: Record<string, unknown> } | null>(null);
 
 const showSearchDialog = ref(false);
 const searchRepo = ref("");
@@ -263,6 +280,16 @@ const handleRemove = async (row: ImageItem) => {
   }
 };
 
+const handleInfo = async (row: ImageItem) => {
+  try {
+    const res = await getImageAPI({ name: `${row.repository}:${row.tag}` });
+    infoData.value = res;
+    showInfoDialog.value = true;
+  } catch {
+    ElMessage.error("获取镜像详情失败");
+  }
+};
+
 const handleSearch = async () => {
   if (!searchRepo.value) {
     ElMessage.warning("请输入搜索关键词");
@@ -315,6 +342,24 @@ onMounted(() => {
 .search-container {
   .el-input {
     width: 100%;
+  }
+}
+
+.info-content {
+  max-height: 70vh;
+  overflow-y: auto;
+
+  .info-json {
+    background: #1e1e1e;
+    color: #d4d4d4;
+    padding: 16px;
+    border-radius: 4px;
+    font-family: "Courier New", monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-all;
+    margin: 0;
   }
 }
 </style>

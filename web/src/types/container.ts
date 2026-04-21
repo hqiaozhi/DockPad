@@ -67,7 +67,9 @@ export interface GetContainersRes {
   list: ContainerItem[];
 }
 
-export type GetContainerRes = ContainerItem;
+export interface GetContainerRes {
+  data: Record<string, unknown>;
+}
 
 export interface ExecContainerReq {
   id: string;

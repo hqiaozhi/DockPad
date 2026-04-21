@@ -1,6 +1,5 @@
 import request, { BASE_API } from "./request";
 import type {
-  ImageItem,
   GetImagesRes,
   GetImageRes,
   RemoveImageReq,

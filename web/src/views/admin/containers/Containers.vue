@@ -48,25 +48,40 @@
         </el-table-column>
         <el-table-column prop="ports" label="端口映射" min-width="150" show-overflow-tooltip />
         <el-table-column prop="command" label="命令" min-width="200" show-overflow-tooltip />
-        <el-table-column label="操作" width="280" fixed="right">
+        <el-table-column label="操作" width="330" fixed="right">
           <template #default="{ row }">
             <el-button
-              v-if="row.status === 'running'"
-              type="success"
+              type="info"
               size="small"
-              @click="handleStart(row)"
-              :loading="row.loading"
+              @click="handleInfo(row)"
             >
-              启动
+              详情
             </el-button>
             <el-button
-              v-else
+              v-if="isContainerRunning(row.status)"
+              type="success"
+              size="small"
+              @click="handleTerminal(row)"
+            >
+              终端
+            </el-button>
+            <el-button
+              v-if="isContainerRunning(row.status)"
               type="warning"
               size="small"
               @click="handleStop(row)"
               :loading="row.loading"
             >
               停止
+            </el-button>
+            <el-button
+              v-else
+              type="success"
+              size="small"
+              @click="handleStart(row)"
+              :loading="row.loading"
+            >
+              启动
             </el-button>
             <el-button
               type="info"
@@ -208,8 +223,7 @@
               </el-select>
             </el-form-item>
             <el-form-item label="DNS服务器">
-              <el-select v-model="dnsServersInput" multiple placeholder="DNS服务器" style="width: 100%">
-              </el-select>
+              <el-input v-model="dnsServersInput" placeholder="DNS服务器，多个用逗号分隔" />
             </el-form-item>
             <el-form-item label="DNS搜索域">
               <el-input v-model="dnsSearchInput" placeholder="例如: example.com" />
@@ -244,9 +258,6 @@
             </el-form-item>
             <el-form-item label="CPU配额">
               <el-input-number v-model="createForm.cpu_quota" :min="0" :step="1000" placeholder="微秒" />
-            </el-form-item>
-            <el-form-item label="IO权重">
-              <el-input-number v-model="createForm.blkio_weight" :min="10" :max="1000" placeholder="权重" />
             </el-form-item>
             <el-form-item label="重启策略">
               <el-select v-model="createForm.restart_policy" style="width: 100%">
@@ -297,7 +308,6 @@
               <el-select v-model="createForm.ipc_mode" style="width: 100%">
                 <el-option label="default" value="" />
                 <el-option label="host" value="host" />
-                <el-option label="container:" value="container:" />
               </el-select>
             </el-form-item>
             <el-form-item label="PID模式">
@@ -331,13 +341,42 @@
         <pre class="logs-content">{{ logs }}</pre>
       </div>
     </el-dialog>
+
+    <el-dialog v-model="showInfoDialog" title="容器详情" width="900px">
+      <div v-if="infoData" class="info-content">
+        <pre class="info-json">{{ JSON.stringify(infoData.data, null, 2) }}</pre>
+      </div>
+    </el-dialog>
+
+    <el-dialog v-model="showTerminalDialog" title="容器终端" width="900px" fullscreen @closed="onTerminalClosed">
+      <div class="terminal-wrapper">
+        <div class="terminal-toolbar">
+          <span>容器: {{ terminalContainer }}</span>
+          <el-select v-model="terminalCommand" style="width: 150px" :disabled="terminalConnected">
+            <el-option label="/bin/sh" value="/bin/sh" />
+            <el-option label="/bin/bash" value="/bin/bash" />
+            <el-option label="/bin/ash" value="/bin/ash" />
+          </el-select>
+          <el-button type="primary" @click="connectTerminal" :loading="connecting" :disabled="terminalConnected">
+            {{ terminalConnected ? '已连接' : '连接' }}
+          </el-button>
+          <el-button type="danger" @click="disconnectTerminal" :disabled="!terminalConnected">
+            断开
+          </el-button>
+        </div>
+        <div ref="terminalRef" class="terminal-content"></div>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ref, computed, onMounted, onUnmounted, watch, nextTick } from "vue";
+import { ElMessage } from "element-plus";
 import { Plus, Delete, Search, Refresh } from "@element-plus/icons-vue";
+import { Terminal } from "@xterm/xterm";
+import { FitAddon } from "@xterm/addon-fit";
+import "@xterm/xterm/css/xterm.css";
 import {
   getContainersAPI,
   createContainerAPI,
@@ -346,7 +385,11 @@ import {
   restartContainerAPI,
   removeContainerAPI,
   getContainerLogsAPI,
+  getContainerAPI,
+  createTerminalAPI,
 } from "@/api/containers";
+import { formattedBaseURL } from "@/api/request";
+import WebSocketManager from "@/utils/websocket";
 import { getImagesAPI } from "@/api/images";
 import type { ContainerItem, CreateContainerReq } from "@/types/container";
 import type { ImageItem } from "@/types/image";
@@ -354,7 +397,6 @@ import type { ImageItem } from "@/types/image";
 const loading = ref(false);
 const containers = ref<ContainerItem[]>([]);
 const searchQuery = ref("");
-const loadingMap = ref<Record<string, boolean>>({});
 
 const showCreateDialog = ref(false);
 const creating = ref(false);
@@ -376,7 +418,6 @@ const createForm = ref<CreateContainerReq>({
   cpu_count: 0,
   cpu_shares: 0,
   cpu_quota: 0,
-  blkio_weight: 0,
   restart_policy: "no",
   privileged: false,
   readonly_rootfs: false,
@@ -396,7 +437,7 @@ const commandInput = ref("");
 const memoryMB = ref(0);
 const memorySwapMB = ref(0);
 const networkMode = ref("bridge");
-const dnsServersInput = ref<string[]>([]);
+const dnsServersInput = ref("");
 const dnsSearchInput = ref("");
 const securityOptInput = ref("");
 const extraHosts = ref<{ value: string }[]>([]);
@@ -405,6 +446,20 @@ const showLogsDialog = ref(false);
 const logs = ref("");
 const logsTail = ref(100);
 const currentContainerId = ref("");
+
+const showInfoDialog = ref(false);
+const infoData = ref<{ data: Record<string, unknown> } | null>(null);
+
+const showTerminalDialog = ref(false);
+const terminalRef = ref<HTMLElement | null>(null);
+const terminalContainer = ref("");
+const terminalCommand = ref("/bin/sh");
+const terminalContainerId = ref("");
+const terminalConnected = ref(false);
+const connecting = ref(false);
+let terminal: Terminal | null = null;
+let fitAddon: FitAddon | null = null;
+let wsManager: WebSocketManager | null = null;
 
 const filteredContainers = computed(() => {
   if (!searchQuery.value) return containers.value;
@@ -424,6 +479,11 @@ const getStatusType = (status: string) => {
   if (s.includes("restarting")) return "warning";
   if (s.includes("dead")) return "danger";
   return "info";
+};
+
+const isContainerRunning = (status: string) => {
+  const s = status.toLowerCase();
+  return s.includes("up") || s.includes("running");
 };
 
 const loadContainers = async () => {
@@ -551,7 +611,6 @@ const resetForm = () => {
     cpu_count: 0,
     cpu_shares: 0,
     cpu_quota: 0,
-    blkio_weight: 0,
     restart_policy: "no",
     privileged: false,
     readonly_rootfs: false,
@@ -570,7 +629,7 @@ const resetForm = () => {
   memoryMB.value = 0;
   memorySwapMB.value = 0;
   networkMode.value = "bridge";
-  dnsServersInput.value = [];
+  dnsServersInput.value = "";
   dnsSearchInput.value = "";
   securityOptInput.value = "";
   extraHosts.value = [];
@@ -579,57 +638,51 @@ const resetForm = () => {
 
 const handleStart = async (row: ContainerItem) => {
   try {
-    await ElMessageBox.confirm(`确定启动容器 "${row.name}" 吗?`, "提示");
-    loadingMap.value[row.id] = true;
     await startContainerAPI({ id: row.id });
     ElMessage.success("容器已启动");
     await loadContainers();
   } catch {
-  } finally {
-    loadingMap.value[row.id] = false;
+    ElMessage.error("启动失败");
   }
 };
 
 const handleStop = async (row: ContainerItem) => {
   try {
-    await ElMessageBox.confirm(`确定停止容器 "${row.name}" 吗?`, "提示");
-    loadingMap.value[row.id] = true;
     await stopContainerAPI({ id: row.id });
     ElMessage.success("容器已停止");
     await loadContainers();
   } catch {
-  } finally {
-    loadingMap.value[row.id] = false;
+    ElMessage.error("停止失败");
   }
 };
 
 const handleRestart = async (row: ContainerItem) => {
   try {
-    await ElMessageBox.confirm(`确定重启容器 "${row.name}" 吗?`, "提示");
-    loadingMap.value[row.id] = true;
     await restartContainerAPI({ id: row.id });
     ElMessage.success("容器正在重启");
     await loadContainers();
   } catch {
-  } finally {
-    loadingMap.value[row.id] = false;
+    ElMessage.error("重启失败");
   }
 };
 
 const handleRemove = async (row: ContainerItem) => {
   try {
-    await ElMessageBox.confirm(
-      `确定删除容器 "${row.name}" 吗? 此操作不可恢复!`,
-      "警告",
-      { type: "warning" }
-    );
-    loadingMap.value[row.id] = true;
     await removeContainerAPI({ id: row.id });
     ElMessage.success("容器已删除");
     await loadContainers();
   } catch {
-  } finally {
-    loadingMap.value[row.id] = false;
+    ElMessage.error("删除失败");
+  }
+};
+
+const handleInfo = async (row: ContainerItem) => {
+  try {
+    const res = await getContainerAPI({ id: row.id });
+    infoData.value = res;
+    showInfoDialog.value = true;
+  } catch {
+    ElMessage.error("获取容器详情失败");
   }
 };
 
@@ -653,14 +706,128 @@ const loadLogs = async () => {
   }
 };
 
-onMounted(() => {
-  loadContainers();
-});
+const handleTerminal = (row: ContainerItem) => {
+  terminalContainer.value = row.name;
+  terminalContainerId.value = row.id;
+  terminalCommand.value = "/bin/sh";
+  terminalConnected.value = false;
+  showTerminalDialog.value = true;
+  nextTick(() => {
+    initTerminal();
+  });
+};
+
+const initTerminal = () => {
+  if (!terminalRef.value || terminal) return;
+
+  terminal = new Terminal({
+    cursorBlink: true,
+    fontSize: 14,
+    fontFamily: "Courier New, monospace",
+    theme: {
+      background: "#1e1e1e",
+      foreground: "#d4d4d4",
+    },
+  });
+
+  fitAddon = new FitAddon();
+  terminal.loadAddon(fitAddon);
+  terminal.open(terminalRef.value);
+  fitAddon.fit();
+};
+
+const buildWsUrl = (sessionId: string): string => {
+  let wsProtocol: string;
+  let wsHost: string;
+
+  try {
+    const url = new URL(formattedBaseURL);
+    wsProtocol = url.protocol === "https:" ? "wss:" : "ws:";
+    wsHost = url.host;
+  } catch {
+    wsProtocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    wsHost = window.location.host;
+  }
+
+  return `${wsProtocol}//${wsHost}/api/v1/terminal?sessionId=${sessionId}`;
+};
+
+const connectTerminal = async () => {
+  if (!terminal || terminalConnected.value) return;
+
+  connecting.value = true;
+  try {
+    const res = await createTerminalAPI({ containerId: terminalContainerId.value });
+    const sessionId = res.sessionId;
+    const wsUrl = buildWsUrl(sessionId);
+
+    wsManager = new WebSocketManager({
+      url: wsUrl,
+      onOpen: () => {
+        terminalConnected.value = true;
+        ElMessage.success("终端已连接");
+        terminal?.write("\r\n\x1b[32mConnected to container\x1b[0m\r\n");
+      },
+      onClose: () => {
+        terminalConnected.value = false;
+        terminal?.write("\r\n\x1b[33mDisconnected\x1b[0m\r\n");
+      },
+      onError: () => {
+        ElMessage.error("WebSocket 连接错误");
+      },
+      onMessage: (msg) => {
+        if (msg.type === "text" && typeof msg.data === "string") {
+          terminal?.write(msg.data);
+        } else if (msg.type === "binary" && msg.data instanceof ArrayBuffer) {
+          const text = new TextDecoder().decode(msg.data);
+          terminal?.write(text);
+        }
+      },
+    });
+
+    wsManager.connect();
+
+    terminal.onData((data) => {
+      wsManager?.send(data);
+    });
+
+    terminal.onResize(({ cols, rows }) => {
+      wsManager?.send(`\x1b[8;${rows};${cols}t`);
+    });
+
+  } catch {
+    ElMessage.error("创建终端会话失败");
+  } finally {
+    connecting.value = false;
+  }
+};
+
+const disconnectTerminal = () => {
+  wsManager?.close();
+  wsManager = null;
+  terminalConnected.value = false;
+};
+
+const onTerminalClosed = () => {
+  disconnectTerminal();
+  if (terminal) {
+    terminal.dispose();
+    terminal = null;
+  }
+};
 
 watch(showCreateDialog, (val) => {
   if (val) {
     searchImages("");
   }
+});
+
+onMounted(() => {
+  loadContainers();
+});
+
+onUnmounted(() => {
+  wsManager?.close();
 });
 </script>
 
@@ -730,5 +897,64 @@ watch(showCreateDialog, (val) => {
     white-space: pre-wrap;
     word-break: break-all;
   }
+}
+
+.info-content {
+  max-height: 70vh;
+  overflow-y: auto;
+
+  .info-json {
+    background: #1e1e1e;
+    color: #d4d4d4;
+    padding: 16px;
+    border-radius: 4px;
+    font-family: "Courier New", monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-all;
+    margin: 0;
+  }
+}
+
+.terminal-wrapper {
+  height: calc(100vh - 200px);
+  display: flex;
+  flex-direction: column;
+  background: #1e1e1e;
+  border-radius: 4px;
+  overflow: hidden;
+
+  .terminal-toolbar {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 12px;
+    background: #2d2d2d;
+    color: #d4d4d4;
+
+    span {
+      flex: 1;
+    }
+  }
+
+  .terminal-content {
+    flex: 1;
+    padding: 8px;
+    overflow: hidden;
+
+    :deep(.xterm) {
+      height: 100%;
+    }
+
+    :deep(.xterm-viewport) {
+      overflow-y: auto;
+    }
+  }
+}
+
+.mono-text {
+  font-family: "Courier New", monospace;
+  font-size: 12px;
 }
 </style>
