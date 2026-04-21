@@ -121,7 +121,7 @@ func (s *DockerService) GetContainerLogs(ctx context.Context, containerID string
 	if err != nil {
 		return "", err
 	}
-	defer reader.Close()
+	defer func() { _ = reader.Close() }()
 
 	data, err := io.ReadAll(reader)
 	if err != nil {
@@ -169,4 +169,40 @@ func (s *DockerService) ExecContainer(ctx context.Context, containerID string, c
 	}
 
 	return resp.HijackedResponse, nil
+}
+
+func (s *DockerService) ExecContainerInteractive(ctx context.Context, containerID string, command []string, rows, cols int) (*client.HijackedResponse, error) {
+	execConfig := client.ExecCreateOptions{
+		Cmd:          command,
+		AttachStdin:  true,
+		AttachStdout: true,
+		AttachStderr: true,
+		TTY:          true,
+		ConsoleSize: client.ConsoleSize{
+			Width:  uint(cols),
+			Height: uint(rows),
+		},
+	}
+
+	execCreateResult, err := s.Client.ExecCreate(ctx, containerID, execConfig)
+	if err != nil {
+		return nil, err
+	}
+
+	execID := execCreateResult.ID
+
+	execAttachOptions := client.ExecAttachOptions{
+		TTY: true,
+		ConsoleSize: client.ConsoleSize{
+			Width:  uint(cols),
+			Height: uint(rows),
+		},
+	}
+
+	resp, err := s.Client.ExecAttach(ctx, execID, execAttachOptions)
+	if err != nil {
+		return nil, err
+	}
+
+	return &resp.HijackedResponse, nil
 }

@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"DockPad/internal/controller/auth"
+	"DockPad/internal/controller/docker"
 	"DockPad/internal/controller/user"
 	"DockPad/internal/middleware"
 	"DockPad/internal/service"
@@ -42,6 +43,7 @@ func (m *server) runApp(ctx context.Context, cmd *cli.Command) error {
 		group.Bind(
 			auth.NewV1(),
 			user.NewV1(),
+			docker.NewV1(),
 		)
 	})
 	s.Run()

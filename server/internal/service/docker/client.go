@@ -51,6 +51,7 @@ type IDockerService interface {
 	GetContainerLogs(ctx context.Context, containerID string) (string, error)
 	// 进入容器
 	ExecContainer(ctx context.Context, containerID string, command []string) (client.HijackedResponse, error)
+	ExecContainerInteractive(ctx context.Context, containerID string, command []string, rows, cols int) (*client.HijackedResponse, error)
 
 	// 网络管理
 	ListNetworks(ctx context.Context) ([]NetworksRes, error)
@@ -89,7 +90,9 @@ type DockerService struct {
 }
 
 func New(ctx context.Context) IDockerService {
-	cli, err := client.New(client.WithHost("unix:///var/run/docker.sock"))
+	//macos unix:///Users/qzh/.docker/run/docker.sock
+	//linux unix:///var/run/docker.sock
+	cli, err := client.New(client.WithHost("unix:///Users/qzh/.docker/run/docker.sock"))
 	if err != nil {
 		panic(err)
 	}
