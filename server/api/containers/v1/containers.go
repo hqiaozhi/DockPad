@@ -27,7 +27,7 @@ type GetContainerReq struct {
 }
 
 type GetContainerRes struct {
-	ContainerItem
+	Data map[string]interface{} `json:"data"`
 }
 
 type CreateContainerReq struct {
@@ -62,24 +62,24 @@ type CreateContainerReq struct {
 
 	Labels map[string]string `json:"labels" dc:"容器标签（可选）"`
 
-	Memory       int64  `json:"memory" dc:"内存限制，字节（可选，0表示不限制）"`
-	MemorySwap   int64  `json:"memory_swap" dc:"内存+Swap限制（可选）"`
-	CPUCount     int64  `json:"cpu_count" dc:"CPU核心数（可选）"`
-	CPUShares    int64  `json:"cpu_shares" dc:"CPU权重（可选）"`
-	CPUQuota     int64  `json:"cpu_quota" dc:"CPU配额（可选）"`
-	BlkioWeight  int64  `json:"blkio_weight" dc:"IO权重（可选）"`
+	Memory        int64  `json:"memory" dc:"内存限制，字节（可选，0表示不限制）"`
+	MemorySwap    int64  `json:"memory_swap" dc:"内存+Swap限制（可选）"`
+	CPUCount      int64  `json:"cpu_count" dc:"CPU核心数（可选）"`
+	CPUShares     int64  `json:"cpu_shares" dc:"CPU权重（可选）"`
+	CPUQuota      int64  `json:"cpu_quota" dc:"CPU配额（可选）"`
+	BlkioWeight   int64  `json:"blkio_weight" dc:"IO权重（可选）"`
 	RestartPolicy string `json:"restart_policy" dc:"重启策略 no/always/unless-stopped/on-failure（可选，默认no）"`
 
-	Privileged       bool     `json:"privileged" dc:"特权模式（可选，默认false）"`
-	ReadonlyRootfs   bool     `json:"readonly_rootfs" dc:"只读根文件系统（可选，默认false）"`
-	CapAdd           []string `json:"cap_add" dc:"添加Linux capabilities（可选）"`
-	CapDrop          []string `json:"cap_drop" dc:"删除Linux capabilities（可选）"`
-	GroupAdd         []string `json:"group_add" dc:"补充组（可选）"`
-	SecurityOpt      []string `json:"security_opt" dc:"安全选项（可选）"`
+	Privileged     bool     `json:"privileged" dc:"特权模式（可选，默认false）"`
+	ReadonlyRootfs bool     `json:"readonly_rootfs" dc:"只读根文件系统（可选，默认false）"`
+	CapAdd         []string `json:"cap_add" dc:"添加Linux capabilities（可选）"`
+	CapDrop        []string `json:"cap_drop" dc:"删除Linux capabilities（可选）"`
+	GroupAdd       []string `json:"group_add" dc:"补充组（可选）"`
+	SecurityOpt    []string `json:"security_opt" dc:"安全选项（可选）"`
 
-	IPCMode  string `json:"ipc_mode" dc:"IPC模式（可选）"`
-	PIDMode  string `json:"pid_mode" dc:"PID模式（可选）"`
-	UTSMode  string `json:"uts_mode" dc:"UTS模式（可选）"`
+	IPCMode    string   `json:"ipc_mode" dc:"IPC模式（可选）"`
+	PIDMode    string   `json:"pid_mode" dc:"PID模式（可选）"`
+	UTSMode    string   `json:"uts_mode" dc:"UTS模式（可选）"`
 	DNSServers []string `json:"dns_servers" dc:"DNS服务器（可选）"`
 	DNSSearch  []string `json:"dns_search" dc:"DNS搜索域（可选）"`
 	ExtraHosts []string `json:"extra_hosts" dc:"额外hosts映射（可选）"`
@@ -87,8 +87,8 @@ type CreateContainerReq struct {
 
 type CreateContainerRes struct {
 	ContainerID string `json:"container_id" dc:"容器ID"`
-	Name       string `json:"name" dc:"容器名称"`
-	Warning    string `json:"warning" dc:"警告信息"`
+	Name        string `json:"name" dc:"容器名称"`
+	Warning     string `json:"warning" dc:"警告信息"`
 }
 
 type StartContainerReq struct {

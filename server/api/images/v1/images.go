@@ -26,7 +26,7 @@ type GetImageReq struct {
 }
 
 type GetImageRes struct {
-	ImageItem
+	Data map[string]interface{} `json:"data"`
 }
 
 type RemoveImageReq struct {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"runtime"
 	"strings"
 
 	"net/netip"
@@ -53,7 +54,6 @@ func (s *DockerService) CreateContainer(ctx context.Context, config *CreateConta
 	}
 
 	containerConfig := &container.Config{
-		Image:  config.Image,
 		Labels: config.Labels,
 	}
 
@@ -94,7 +94,7 @@ func (s *DockerService) CreateContainer(ctx context.Context, config *CreateConta
 	if config.CPUQuota > 0 {
 		hostConfig.CPUQuota = config.CPUQuota
 	}
-	if config.BlkioWeight > 0 {
+	if config.BlkioWeight > 0 && runtime.GOOS == "linux" {
 		hostConfig.BlkioWeight = uint16(config.BlkioWeight)
 	}
 	if config.RestartPolicy != "" {
@@ -243,36 +243,25 @@ func (s *DockerService) RemoveContainer(ctx context.Context, containerID string)
 }
 
 // InspectContainer 查看容器详情
-func (s *DockerService) InspectContainer(ctx context.Context, containerID string) (ContainersRes, error) {
+func (s *DockerService) InspectContainer(ctx context.Context, containerID string) (ContainerInspectResult, error) {
 	c, err := s.Client.ContainerInspect(ctx, containerID, client.ContainerInspectOptions{})
 	if err != nil {
-		return ContainersRes{}, err
+		return nil, err
 	}
 
-	id := strings.TrimPrefix(c.Container.ID, "sha256:")[:12]
-	name := strings.TrimPrefix(c.Container.Name, "/")
-	image := c.Container.Config.Image
-	status := c.Container.State.Status
-	command := strings.Join(c.Container.Config.Cmd, " ")
-
-	var portsStr string
-	for _, p := range c.Container.NetworkSettings.Ports {
-		for _, binding := range p {
-			if binding.HostPort != "" {
-				portsStr += fmt.Sprintf("%s->%s ", binding.HostPort, binding.HostIP)
-			}
-		}
+	result := ContainerInspectResult{
+		"id":        c.Container.ID,
+		"name":      c.Container.Name,
+		"image":     c.Container.Config.Image,
+		"created":   c.Container.Created,
+		"state":     c.Container.State,
+		"config":    c.Container.Config,
+		"host_config": c.Container.HostConfig,
+		"network_settings": c.Container.NetworkSettings,
+		"mounts":    c.Container.Mounts,
 	}
-	portsStr = strings.TrimSpace(portsStr)
 
-	return ContainersRes{
-		ID:      id,
-		Name:    name,
-		Image:   image,
-		Status:  string(status),
-		Ports:   portsStr,
-		Command: command,
-	}, nil
+	return result, nil
 }
 
 // GetContainerLogs 查看容器日志

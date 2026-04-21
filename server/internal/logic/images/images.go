@@ -2,6 +2,8 @@ package images
 
 import (
 	"context"
+
+	"DockPad/internal/service/docker"
 )
 
 type ImagesResponse struct {
@@ -36,19 +38,8 @@ func (i *Images) GetImages(ctx context.Context) (res *ImagesResponse, err error)
 	return &ImagesResponse{List: list}, nil
 }
 
-func (i *Images) GetImage(ctx context.Context, name string) (res *ImageItem, err error) {
-	image, err := i.SVC.DockerService.InspectImage(ctx, name)
-	if err != nil {
-		return nil, err
-	}
-
-	return &ImageItem{
-		Repository: image.Repository,
-		Tag:        image.Tag,
-		ImageID:    image.ImageID,
-		Size:       image.Size,
-		Created:    image.Created,
-	}, nil
+func (i *Images) GetImage(ctx context.Context, name string) (docker.ImageInspectResult, error) {
+	return i.SVC.DockerService.InspectImage(ctx, name)
 }
 
 func (i *Images) PullImage(ctx context.Context, image string) error {

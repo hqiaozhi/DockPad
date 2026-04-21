@@ -30,7 +30,7 @@ type IDockerService interface {
 	PullImage(ctx context.Context, image string) error
 	PushImage(ctx context.Context, image string) error
 	RemoveImage(ctx context.Context, image string) error
-	InspectImage(ctx context.Context, image string) (ImagesRes, error)
+	InspectImage(ctx context.Context, image string) (map[string]interface{}, error)
 	TagImage(ctx context.Context, source, target string) error
 
 	// 远程仓库镜像获取
@@ -43,7 +43,7 @@ type IDockerService interface {
 	StopContainer(ctx context.Context, containerID string) error
 	RestartContainer(ctx context.Context, containerID string) error
 	RemoveContainer(ctx context.Context, containerID string) error
-	InspectContainer(ctx context.Context, containerID string) (ContainersRes, error)
+	InspectContainer(ctx context.Context, containerID string) (ContainerInspectResult, error)
 	// 查看容器日志
 	GetContainerLogs(ctx context.Context, containerID string) (string, error)
 	// 进入容器

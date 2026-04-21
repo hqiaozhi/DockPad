@@ -13,12 +13,6 @@ func (c *ControllerV1) GetImage(ctx context.Context, req *v1.GetImageReq) (res *
 	}
 
 	return &v1.GetImageRes{
-		ImageItem: v1.ImageItem{
-			Repository: result.Repository,
-			Tag:        result.Tag,
-			ImageID:    result.ImageID,
-			Size:       result.Size,
-			Created:    result.Created,
-		},
+		Data: result,
 	}, nil
 }

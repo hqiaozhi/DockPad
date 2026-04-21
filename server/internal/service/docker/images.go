@@ -61,40 +61,32 @@ func (s *DockerService) RemoveImage(ctx context.Context, imageName string) error
 }
 
 // InspectImage 查看镜像详情
-func (s *DockerService) InspectImage(ctx context.Context, imageName string) (ImagesRes, error) {
+func (s *DockerService) InspectImage(ctx context.Context, imageName string) (map[string]interface{}, error) {
 	img, err := s.Client.ImageInspect(ctx, imageName)
 	if err != nil {
-		return ImagesRes{}, err
+		return nil, err
 	}
 
-	imageID := strings.TrimPrefix(img.ID, "sha256:")[:12]
-	var name, tag string
-	if len(img.RepoTags) > 0 {
-		repotag := img.RepoTags[0]
-		parts := strings.Split(repotag, ":")
-		name = parts[0]
-		if len(parts) > 1 {
-			tag = parts[1]
-		} else {
-			tag = "latest"
-		}
+	result := map[string]interface{}{
+		"id":           img.ID,
+		"repo_tags":    img.RepoTags,
+		"repo_digests": img.RepoDigests,
+		"comment":      img.Comment,
+		"created":      img.Created,
+		"author":       img.Author,
+		"config":       img.Config,
+		"architecture": img.Architecture,
+		"variant":      img.Variant,
+		"os":           img.Os,
+		"os_version":   img.OsVersion,
+		"size":         img.Size,
+		"graph_driver": img.GraphDriver,
+		"root_fs":      img.RootFS,
+		"metadata":     img.Metadata,
+		"descriptor":   img.Descriptor,
 	}
 
-	var sizeStr string
-	if img.Size >= 1000*1000*1000 {
-		sizeStr = fmt.Sprintf("%.1fGB", float64(img.Size)/(1000*1000*1000))
-	} else {
-		sizeStr = fmt.Sprintf("%dMB", int(float64(img.Size)/(1000*1000)+0.5))
-	}
-	createdTime := img.Created
-
-	return ImagesRes{
-		Repository: name,
-		ImageID:    imageID,
-		Tag:        tag,
-		Size:       sizeStr,
-		Created:    createdTime,
-	}, nil
+	return result, nil
 }
 
 // TagImage 为镜像打标签

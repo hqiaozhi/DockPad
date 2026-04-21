@@ -41,20 +41,8 @@ func (c *Containers) GetContainers(ctx context.Context) (res *ContainersResponse
 	return &ContainersResponse{List: list}, nil
 }
 
-func (c *Containers) GetContainer(ctx context.Context, id string) (res *ContainerItem, err error) {
-	container, err := c.SVC.DockerService.InspectContainer(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-
-	return &ContainerItem{
-		ID:      container.ID,
-		Name:    container.Name,
-		Image:   container.Image,
-		Status:  container.Status,
-		Ports:   container.Ports,
-		Command: container.Command,
-	}, nil
+func (c *Containers) GetContainer(ctx context.Context, id string) (docker.ContainerInspectResult, error) {
+	return c.SVC.DockerService.InspectContainer(ctx, id)
 }
 
 func (c *Containers) CreateContainer(ctx context.Context, config *docker.CreateContainerConfig) (*docker.CreateContainerResponse, error) {
