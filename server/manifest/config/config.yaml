@@ -1,0 +1,23 @@
+# https://goframe.org/docs/web/server-config-file-template
+server:
+  address:     ":8000"
+  openapiPath: "/api.json"
+  swaggerPath: "/swagger"
+
+# https://goframe.org/docs/core/glog-config
+logger:
+  level : "all"
+  stdout: true
+
+# https://goframe.org/docs/core/gdb-config-file
+database:
+  default:
+    # link:  "sqlite::@file(/var/data/dockpad.sqlite3)"
+    link:  "sqlite::@file(dockpad.sqlite3)"
+
+jwt:
+  accessSecret: "your-access-secret-key"
+  refreshSecret: "your-refresh-secret-key"
+  accessExpireMin: 30
+  refreshExpireHr: 24
+

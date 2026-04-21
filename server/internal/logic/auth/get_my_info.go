@@ -36,7 +36,7 @@ func (u *Auth) GetMyInfo(ctx context.Context, userId uint64) (*UserInfo, error) 
 	}
 
 	return &UserInfo{
-		Id:               entityUser.Id,
+		Id:               uint64(entityUser.Id),
 		Username:         entityUser.Username,
 		Nickname:         entityUser.Nickname,
 		Email:            entityUser.Email,

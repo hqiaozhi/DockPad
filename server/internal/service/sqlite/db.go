@@ -1,4 +1,4 @@
-package mysql
+package sqlite
 
 import (
 	"context"
@@ -10,11 +10,11 @@ import (
 
 type MySQLer interface {
 	SetDebug(debug bool)
-	InitMySQL()
+	InitSQLite()
 	IintTable()
 }
 
-type MySQL struct {
+type SQLite struct {
 	ctx   context.Context
 	debug bool
 	Link  string
@@ -25,19 +25,19 @@ func New(ctx context.Context) MySQLer {
 	if err != nil {
 		panic(err)
 	}
-	MySQL := &MySQL{
+	SQLite := &SQLite{
 		ctx:   ctx,
 		debug: false,
 		Link:  link.String(),
 	}
-	return MySQL
+	return SQLite
 }
 
-func (s *MySQL) SetDebug(debug bool) {
+func (s *SQLite) SetDebug(debug bool) {
 	s.debug = debug
 }
 
-func (s *MySQL) InitMySQL() {
+func (s *SQLite) InitSQLite() {
 	dbConfig := gdb.ConfigNode{
 		Link:  s.Link,
 		Debug: s.debug,
@@ -48,24 +48,17 @@ func (s *MySQL) InitMySQL() {
 	}
 }
 
-func (s *MySQL) IintTable() {
+func (s *SQLite) IintTable() {
 	db := g.DB("default")
 	passwordHash, err := HashPassword("admin123")
 	if err != nil {
 		panic(err)
 	}
-	getCreateDefaultUserSql := getCreateDefaultUserSql("admin", passwordHash, true)
+	getCreateDefaultUserSql, args := getCreateDefaultUserSql("admin", passwordHash, true)
 
 	// 使用函数切片管理
 	tableSqls := []func() string{
 		getUserSql,
-		GetCategorySql,
-		GetQuestionBankSql,
-		GetQuestionSql,
-		GetQuestionOptionSql,
-		GetPracticeRecordSql,
-		GetWrongQuestionSql,
-		GetFavoriteQuestionSql,
 	}
 	count := 0
 	for _, sqlFunc := range tableSqls {
@@ -77,7 +70,7 @@ func (s *MySQL) IintTable() {
 		g.Log().Infof(s.ctx, "init table success, table count: %d", count)
 	}
 	// 执行创建默认用户SQL
-	_, err = db.Exec(s.ctx, getCreateDefaultUserSql)
+	_, err = db.Exec(s.ctx, getCreateDefaultUserSql, args...)
 	if err != nil {
 		g.Log().Error(s.ctx, err)
 	}

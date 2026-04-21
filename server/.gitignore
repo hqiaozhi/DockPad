@@ -13,8 +13,6 @@ main
 main.exe
 output/
 manifest/output/
-manifest/config/config.yaml
 temp/
 temp.yaml
 bin
-**/config/config.yaml

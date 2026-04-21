@@ -4,7 +4,7 @@
 gfcli:
   gen:
     dao:
-      - link: "mysql:root:123456@tcp(10.168.10.180:3306)/DockPad?charset=utf8mb4&parseTime=True&loc=Local"
+      - link:  "sqlite::@file(dockpad.sqlite3)"
         descriptionTag: true
 
   docker:

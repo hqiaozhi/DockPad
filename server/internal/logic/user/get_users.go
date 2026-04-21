@@ -51,7 +51,7 @@ func (u *User) GetUsers(ctx context.Context, page, pageSize int, keyword string)
 	list := make([]UserItem, len(users))
 	for i := 0; i < len(users); i++ {
 		list[i] = UserItem{
-			Id:        users[i].Id,
+			Id:        uint64(users[i].Id),
 			Username:  users[i].Username,
 			Nickname:  users[i].Nickname,
 			Email:     users[i].Email,
