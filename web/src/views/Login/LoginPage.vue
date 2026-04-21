@@ -1,7 +1,7 @@
 <template>
   <div class="login-container">
     <div class="platform-title">
-      <h1>Inthub</h1>
+      <h1>DockPad</h1>
     </div>
 
     <div class="login-form-wrapper">

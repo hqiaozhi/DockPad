@@ -24,7 +24,7 @@
 
       <footer v-if="showFooter" class="layout-footer">
         <div class="footer-content">
-          <span>© 2026 Inthub. All rights reserved.</span>
+          <span>© 2026 DockPad. All rights reserved.</span>
         </div>
       </footer>
     </div>
@@ -37,7 +37,7 @@ import HeaderNav from "./components/HeaderNav.vue";
 import SidebarMenu from "./components/SidebarMenu.vue";
 import { RouterView, useRoute } from "vue-router";
 
-const title = ref("Inthub");
+const title = ref("DockPad");
 const isSidebarCollapsed = ref(false);
 const routerViewRef = ref();
 

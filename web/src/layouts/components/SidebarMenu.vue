@@ -78,10 +78,17 @@ import {
   Star,
   Warning,
   List,
+  Box,
+  Picture,
+  FolderOpened,
+  Connection,
+  Tickets,
+  House,
+  InfoFilled,
 } from "@element-plus/icons-vue";
 
 const props = withDefaults(defineProps<Props>(), {
-  title: "Inthub",
+  title: "DockPad",
   logo: "",
   menuItems: () => [],
   uniqueOpened: true,
@@ -122,6 +129,13 @@ const iconMap = {
   Star,
   Warning,
   List,
+  Box,
+  Picture,
+  FolderOpened,
+  Connection,
+  Tickets,
+  House,
+  InfoFilled,
 };
 
 const getIconComponent = (iconName?: string) => {
@@ -143,28 +157,46 @@ const defaultMenuItems = computed<MenuItem[]>(() => [
     route: "/admin",
   },
   {
-    index: "/admin/practice",
-    title: "练习",
-    icon: "DocumentCopy",
-    route: "/admin/practice",
+    index: "/admin/containers",
+    title: "容器管理",
+    icon: "Box",
+    route: "/admin/containers",
   },
   {
-    index: "/admin/wrong-questions",
-    title: "错题本",
-    icon: "Warning",
-    route: "/admin/wrong-questions",
+    index: "/admin/images",
+    title: "镜像管理",
+    icon: "Picture",
+    route: "/admin/images",
   },
   {
-    index: "/admin/favorites",
-    title: "我的收藏",
-    icon: "Star",
-    route: "/admin/favorites",
+    index: "/admin/volumes",
+    title: "卷管理",
+    icon: "FolderOpened",
+    route: "/admin/volumes",
   },
   {
-    index: "/admin/records",
-    title: "练习记录",
-    icon: "DataLine",
-    route: "/admin/records",
+    index: "/admin/networks",
+    title: "网络管理",
+    icon: "Connection",
+    route: "/admin/networks",
+  },
+  {
+    index: "/admin/compose",
+    title: "Compose项目",
+    icon: "Tickets",
+    route: "/admin/compose",
+  },
+  {
+    index: "/admin/registries",
+    title: "镜像仓库",
+    icon: "House",
+    route: "/admin/registries",
+  },
+  {
+    index: "/admin/system",
+    title: "系统信息",
+    icon: "InfoFilled",
+    route: "/admin/system",
   },
   {
     index: "/admin/settings",
@@ -172,21 +204,6 @@ const defaultMenuItems = computed<MenuItem[]>(() => [
     icon: "Setting",
     route: "/admin/settings",
     children: [
-      {
-        index: "/admin/settings/categories",
-        title: "分类管理",
-        route: "/admin/settings/categories",
-      },
-      {
-        index: "/admin/settings/question-banks",
-        title: "题库管理",
-        route: "/admin/settings/question-banks",
-      },
-      {
-        index: "/admin/settings/questions",
-        title: "题目管理",
-        route: "/admin/settings/questions",
-      },
       {
         index: "/admin/settings/user",
         title: "用户管理",

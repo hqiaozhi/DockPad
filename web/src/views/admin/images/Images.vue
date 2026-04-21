@@ -1,0 +1,320 @@
+<!-- eslint-disable vue/multi-word-component-names -->
+<template>
+  <div class="images-page">
+    <el-card>
+      <template #header>
+        <div class="card-header">
+          <span>镜像管理</span>
+          <div class="header-actions">
+            <el-button type="primary" @click="showPullDialog = true">
+              <el-icon><Download /></el-icon>
+              拉取镜像
+            </el-button>
+          </div>
+        </div>
+      </template>
+
+      <div class="table-toolbar">
+        <el-input
+          v-model="searchQuery"
+          placeholder="搜索镜像名称"
+          clearable
+          style="width: 300px"
+          @clear="loadImages"
+          @keyup.enter="loadImages"
+        >
+          <template #prefix>
+            <el-icon><Search /></el-icon>
+          </template>
+        </el-input>
+        <el-button @click="loadImages">
+          <el-icon><Refresh /></el-icon>
+          刷新
+        </el-button>
+      </div>
+
+      <el-table
+        :data="filteredImages"
+        v-loading="loading"
+        stripe
+        style="width: 100%; margin-top: 20px"
+      >
+        <el-table-column prop="repository" label="仓库" min-width="150" />
+        <el-table-column prop="tag" label="标签" width="120">
+          <template #default="{ row }">
+            <el-tag size="small">{{ row.tag }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column prop="image_id" label="镜像ID" min-width="150">
+          <template #default="{ row }">
+            <span class="image-id">{{ row.image_id.substring(0, 12) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="size" label="大小" width="100" />
+        <el-table-column prop="created" label="创建时间" width="180" />
+        <el-table-column label="操作" width="200" fixed="right">
+          <template #default="{ row }">
+            <el-button
+              type="primary"
+              size="small"
+              @click="handleTag(row)"
+            >
+              打标签
+            </el-button>
+            <el-button
+              type="danger"
+              size="small"
+              @click="handleRemove(row)"
+              :loading="loadingMap[row.image_id]"
+            >
+              删除
+            </el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </el-card>
+
+    <el-dialog v-model="showPullDialog" title="拉取镜像" width="500px">
+      <el-form :model="pullForm" label-width="100px">
+        <el-form-item label="镜像名称" required>
+          <el-input
+            v-model="pullForm.image"
+            placeholder="例如: nginx:latest 或 nginx"
+          />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="showPullDialog = false">取消</el-button>
+        <el-button type="primary" @click="handlePull" :loading="pulling">
+          拉取
+        </el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="showTagDialog" title="为镜像打标签" width="500px">
+      <el-form :model="tagForm" label-width="100px">
+        <el-form-item label="源镜像">
+          <el-input v-model="tagForm.name" disabled />
+        </el-form-item>
+        <el-form-item label="目标镜像" required>
+          <el-input
+            v-model="tagForm.target"
+            placeholder="例如: myregistry.com/myimage:v1"
+          />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="showTagDialog = false">取消</el-button>
+        <el-button type="primary" @click="handleTagSubmit" :loading="tagging">
+          确认
+        </el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="showSearchDialog" title="搜索远程镜像" width="600px">
+      <div class="search-container">
+        <el-input
+          v-model="searchRepo"
+          placeholder="搜索镜像，例如: nginx"
+          @keyup.enter="handleSearch"
+        >
+          <template #append>
+            <el-button @click="handleSearch">
+              <el-icon><Search /></el-icon>
+            </el-button>
+          </template>
+        </el-input>
+        <el-table
+          v-loading="searching"
+          :data="searchResults"
+          stripe
+          style="margin-top: 16px"
+          max-height="300"
+        >
+          <el-table-column prop="name" label="镜像名称" min-width="200" />
+          <el-table-column prop="star_count" label="星标" width="80" />
+          <el-table-column label="官方" width="80">
+            <template #default="{ row }">
+              <el-tag v-if="row.is_official" type="success" size="small">
+                官方
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="description" label="描述" show-overflow-tooltip />
+        </el-table>
+      </div>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, onMounted } from "vue";
+import { ElMessage, ElMessageBox } from "element-plus";
+import { Download, Search, Refresh } from "@element-plus/icons-vue";
+import {
+  getImagesAPI,
+  pullImageAPI,
+  removeImageAPI,
+  tagImageAPI,
+  searchImagesAPI,
+} from "@/api/images";
+import type { ImageItem, ImageSearchItem } from "@/types/image";
+
+const loading = ref(false);
+const images = ref<ImageItem[]>([]);
+const searchQuery = ref("");
+const loadingMap = ref<Record<string, boolean>>({});
+
+const showPullDialog = ref(false);
+const pulling = ref(false);
+const pullForm = ref({ image: "" });
+
+const showTagDialog = ref(false);
+const tagging = ref(false);
+const tagForm = ref({ name: "", target: "" });
+
+const showSearchDialog = ref(false);
+const searchRepo = ref("");
+const searching = ref(false);
+const searchResults = ref<ImageSearchItem[]>([]);
+
+const filteredImages = computed(() => {
+  if (!searchQuery.value) return images.value;
+  const query = searchQuery.value.toLowerCase();
+  return images.value.filter(
+    (img) =>
+      img.repository.toLowerCase().includes(query) ||
+      img.tag.toLowerCase().includes(query)
+  );
+});
+
+const loadImages = async () => {
+  loading.value = true;
+  try {
+    const res = await getImagesAPI();
+    images.value = res.list || [];
+  } catch {
+    ElMessage.error("获取镜像列表失败");
+  } finally {
+    loading.value = false;
+  }
+};
+
+const handlePull = async () => {
+  if (!pullForm.value.image) {
+    ElMessage.warning("请输入镜像名称");
+    return;
+  }
+  pulling.value = true;
+  try {
+    await pullImageAPI({ image: pullForm.value.image });
+    ElMessage.success("镜像拉取成功");
+    showPullDialog.value = false;
+    pullForm.value.image = "";
+    await loadImages();
+  } catch {
+    ElMessage.error("镜像拉取失败");
+  } finally {
+    pulling.value = false;
+  }
+};
+
+const handleTag = (row: ImageItem) => {
+  tagForm.value.name = `${row.repository}:${row.tag}`;
+  tagForm.value.target = "";
+  showTagDialog.value = true;
+};
+
+const handleTagSubmit = async () => {
+  if (!tagForm.value.target) {
+    ElMessage.warning("请输入目标镜像");
+    return;
+  }
+  tagging.value = true;
+  try {
+    await tagImageAPI({
+      name: tagForm.value.name,
+      target: tagForm.value.target,
+    });
+    ElMessage.success("标签添加成功");
+    showTagDialog.value = false;
+    await loadImages();
+  } catch {
+    ElMessage.error("标签添加失败");
+  } finally {
+    tagging.value = false;
+  }
+};
+
+const handleRemove = async (row: ImageItem) => {
+  try {
+    await ElMessageBox.confirm(
+      `确定删除镜像 "${row.repository}:${row.tag}" 吗? 此操作不可恢复!`,
+      "警告",
+      { type: "warning" }
+    );
+    loadingMap.value[row.image_id] = true;
+    await removeImageAPI({ name: `${row.repository}:${row.tag}` });
+    ElMessage.success("镜像已删除");
+    await loadImages();
+  } catch {
+  } finally {
+    loadingMap.value[row.image_id] = false;
+  }
+};
+
+const handleSearch = async () => {
+  if (!searchRepo.value) {
+    ElMessage.warning("请输入搜索关键词");
+    return;
+  }
+  searching.value = true;
+  try {
+    const res = await searchImagesAPI({ repository: searchRepo.value });
+    searchResults.value = res.list || [];
+  } catch {
+    ElMessage.error("搜索失败");
+  } finally {
+    searching.value = false;
+  }
+};
+
+onMounted(() => {
+  loadImages();
+});
+</script>
+
+<style scoped lang="scss">
+.images-page {
+  padding: 20px;
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.header-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.table-toolbar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.image-id {
+  font-family: "Courier New", monospace;
+  font-size: 12px;
+  color: #909399;
+}
+
+.search-container {
+  .el-input {
+    width: 100%;
+  }
+}
+</style>

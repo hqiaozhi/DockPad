@@ -118,86 +118,10 @@
             <span>快速开始</span>
           </template>
           <div class="quick-actions">
-            <el-button type="primary" @click="$router.push('/admin/practice')">
-              开始练习
-            </el-button>
-            <el-button
-              type="success"
-              @click="$router.push('/admin/settings/question-banks')"
-            >
-              浏览题库
-            </el-button>
-            <el-button
-              type="warning"
-              @click="$router.push('/admin/wrong-questions')"
-            >
-              复习错题
-            </el-button>
-            <el-button type="info" @click="$router.push('/admin/favorites')">
-              查看收藏
-            </el-button>
-          </div>
-        </el-card>
-      </el-col>
-      <el-col :xs="24" :md="12">
-        <el-card shadow="hover">
-          <template #header>
-            <span>题库分类</span>
-          </template>
-          <el-table :data="categories" v-loading="loadingCategories" stripe>
-            <el-table-column prop="name" label="分类名称" />
-            <el-table-column prop="code" label="编码" />
-            <el-table-column label="题库数" width="100">
-              <template #default="{ row }">
-                {{ getQuestionBankCount(row.id) }}
-              </template>
-            </el-table-column>
-          </el-table>
-        </el-card>
-      </el-col>
-      <el-col :xs="24" :md="12">
-        <el-card shadow="hover">
-          <template #header>
-            <span>题库统计</span>
-          </template>
-          <div class="bank-stats-list">
-            <div
-              v-for="bank in questionBanks.slice(0, 5)"
-              :key="bank.id"
-              class="bank-stats-item"
-            >
-              <div class="bank-stats-header">
-                <span class="bank-name">{{ bank.name }}</span>
-                <span class="total-count"
-                  >总题数: {{ bank.question_count }}</span
-                >
-              </div>
-              <div
-                class="bank-stats-row"
-                v-if="bank.statistics || bank.user_stats"
-              >
-                <div v-if="bank.statistics" class="bank-stats-detail">
-                  <span class="stats-label">题型:</span>
-                  <span>单选 {{ bank.statistics.single_choice_count }}</span>
-                  <span>多选 {{ bank.statistics.multiple_choice_count }}</span>
-                  <span>判断 {{ bank.statistics.true_false_count }}</span>
-                  <span>简答 {{ bank.statistics.short_answer_count }}</span>
-                  <span>算法 {{ bank.statistics.algorithm_count }}</span>
-                </div>
-                <div v-if="bank.user_stats" class="bank-user-stats">
-                  <span class="stats-label">统计:</span>
-                  <span class="done"
-                    >已做 {{ bank.user_stats.done_count }}</span
-                  >
-                  <span class="undone"
-                    >未做 {{ bank.user_stats.undone_count }}</span
-                  >
-                  <span class="wrong"
-                    >错题 {{ bank.user_stats.wrong_count }}</span
-                  >
-                </div>
-              </div>
-            </div>
+            <el-button type="primary">开始练习</el-button>
+            <el-button type="success">浏览题库</el-button>
+            <el-button type="warning">复习错题</el-button>
+            <el-button type="info">查看收藏</el-button>
           </div>
         </el-card>
       </el-col>
@@ -217,14 +141,6 @@ import {
   Warning,
   Star,
 } from "@element-plus/icons-vue";
-import { getCategoriesAPI, type CategoryItem } from "@/api/category";
-import { getQuestionBanksAPI, type QuestionBankItem } from "@/api/questionBank";
-import { getQuestionsAPI } from "@/api/question";
-import { getOverviewAPI } from "@/api/global";
-
-const loadingCategories = ref(false);
-const categories = ref<CategoryItem[]>([]);
-const questionBanks = ref<QuestionBankItem[]>([]);
 
 const stats = ref({
   total_categories: 0,
@@ -238,63 +154,7 @@ const stats = ref({
 });
 
 onMounted(async () => {
-  await Promise.all([
-    loadCategories(),
-    loadQuestionBanks(),
-    loadQuestions(),
-    loadStats(),
-  ]);
 });
-
-const loadCategories = async () => {
-  loadingCategories.value = true;
-  try {
-    const res = await getCategoriesAPI();
-    categories.value = res.list || [];
-    stats.value.total_categories = res.list?.length || 0;
-  } catch {
-  } finally {
-    loadingCategories.value = false;
-  }
-};
-
-const loadQuestionBanks = async () => {
-  try {
-    const res = await getQuestionBanksAPI({ page_size: 100 });
-    questionBanks.value = res.list || [];
-    stats.value.total_question_banks = res.total || 0;
-  } catch {}
-};
-
-const loadQuestions = async () => {
-  try {
-    const res = await getQuestionsAPI({ page_size: 1 });
-    stats.value.total_questions = res.total || 0;
-  } catch {}
-};
-
-const loadStats = async () => {
-  try {
-    const res = await getOverviewAPI();
-    if (res) {
-      stats.value = {
-        total_categories: res.total_categories,
-        total_question_banks: res.total_question_banks,
-        total_questions: res.total_questions,
-        total_practice_count: res.total_practice_count,
-        today_practice_count: res.today_practice_count,
-        accuracy_rate: res.accuracy_rate,
-        wrong_questions_count: res.wrong_questions_count,
-        favorites_count: res.favorites_count,
-      };
-    }
-  } catch {}
-};
-
-const getQuestionBankCount = (categoryId: number) => {
-  return questionBanks.value.filter((qb) => qb.category_id === categoryId)
-    .length;
-};
 </script>
 
 <style scoped lang="scss">

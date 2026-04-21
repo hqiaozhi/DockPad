@@ -39,7 +39,7 @@ const emit = defineEmits<{
 const route = useRoute();
 
 const pageTitle = computed(() => {
-  return (route.meta?.title as string) || "Inthub";
+  return (route.meta?.title as string) || "DockPad";
 });
 
 const toggleSidebar = () => {
