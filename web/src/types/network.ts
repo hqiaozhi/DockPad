@@ -22,7 +22,7 @@ export interface GetNetworksRes {
   list: NetworkItem[];
 }
 
-export interface GetNetworkRes extends NetworkItem {}
+export type GetNetworkRes = NetworkItem;
 
 export interface RemoveNetworkReq {
   id: string;

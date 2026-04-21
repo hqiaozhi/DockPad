@@ -17,7 +17,7 @@ export interface GetImagesRes {
   list: ImageItem[];
 }
 
-export interface GetImageRes extends ImageItem {}
+export type GetImageRes = ImageItem;
 
 export interface RemoveImageReq {
   name: string;

@@ -12,7 +12,7 @@ export interface SystemInfo {
   docker_root_dir: string;
 }
 
-export interface GetSystemInfoRes extends SystemInfo {}
+export type GetSystemInfoRes = SystemInfo;
 
 export interface PingRes {
   success: boolean;

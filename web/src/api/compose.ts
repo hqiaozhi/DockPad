@@ -1,85 +1,144 @@
 import request, { BASE_API } from "./request";
 import type {
-  CreateComposeReq,
-  CreateComposeRes,
-  GetComposeProjectsRes,
-  RemoveComposeReq,
-  DownComposeReq,
-  LogsComposeReq,
-  LogsComposeRes,
-  RestartComposeReq,
-  StartComposeReq,
-  StopComposeReq,
-  UpComposeReq,
+  CreateFileReq,
+  UpdateFileReq,
+  DeleteFileReq,
+  ListFilesReq,
+  ListFilesRes,
+  ReadFileReq,
+  ReadFileRes,
+  CreateProjectReq,
+  CreateProjectRes,
+  GetProjectsRes,
+  RemoveProjectReq,
+  DownProjectReq,
+  GetProjectLogsReq,
+  GetProjectLogsRes,
+  RestartProjectReq,
+  InspectProjectReq,
+  InspectProjectRes,
+  GetProjectStatusReq,
+  GetProjectStatusRes,
+  UpProjectReq,
+  ValidateYamlReq,
+  ValidateYamlRes,
 } from "@/types/compose";
 
-export const getComposeProjectsAPI = () => {
-  return request<GetComposeProjectsRes>({
-    url: `${BASE_API}/compose`,
+export const listFilesAPI = (params: ListFilesReq) => {
+  return request<ListFilesRes>({
+    url: `${BASE_API}/compose/files`,
     method: "get",
-  }) as unknown as Promise<GetComposeProjectsRes>;
+    params,
+  }) as unknown as Promise<ListFilesRes>;
 };
 
-export const createComposeAPI = (data: CreateComposeReq) => {
-  return request<CreateComposeRes>({
-    url: `${BASE_API}/compose`,
+export const createFileAPI = (data: CreateFileReq) => {
+  return request({
+    url: `${BASE_API}/compose/files`,
     method: "post",
     data,
-  }) as unknown as Promise<CreateComposeRes>;
+  }) as unknown as Promise<void>;
 };
 
-export const removeComposeAPI = (params: RemoveComposeReq) => {
+export const updateFileAPI = (data: UpdateFileReq) => {
   return request({
-    url: `${BASE_API}/compose/:name`,
+    url: `${BASE_API}/compose/files`,
+    method: "put",
+    data,
+  }) as unknown as Promise<void>;
+};
+
+export const deleteFileAPI = (params: DeleteFileReq) => {
+  return request({
+    url: `${BASE_API}/compose/files`,
     method: "delete",
     params,
   }) as unknown as Promise<void>;
 };
 
-export const downComposeAPI = (data: DownComposeReq) => {
-  return request({
-    url: `${BASE_API}/compose/${data.name}/down`,
-    method: "post",
-    data,
-  }) as unknown as Promise<void>;
-};
-
-export const getComposeLogsAPI = (params: LogsComposeReq) => {
-  return request<LogsComposeRes>({
-    url: `${BASE_API}/compose/${params.name}/logs`,
+export const readFileAPI = (params: ReadFileReq) => {
+  return request<ReadFileRes>({
+    url: `${BASE_API}/compose/files/read`,
     method: "get",
     params,
-  }) as unknown as Promise<LogsComposeRes>;
+  }) as unknown as Promise<ReadFileRes>;
 };
 
-export const restartComposeAPI = (data: RestartComposeReq) => {
+export const getComposeProjectsAPI = () => {
+  return request<GetProjectsRes>({
+    url: `${BASE_API}/compose/projects`,
+    method: "get",
+  }) as unknown as Promise<GetProjectsRes>;
+};
+
+export const createComposeProjectAPI = (data: CreateProjectReq) => {
+  return request<CreateProjectRes>({
+    url: `${BASE_API}/compose/projects`,
+    method: "post",
+    data,
+  }) as unknown as Promise<CreateProjectRes>;
+};
+
+export const removeComposeProjectAPI = (params: RemoveProjectReq) => {
   return request({
-    url: `${BASE_API}/compose/${data.name}/restart`,
+    url: `${BASE_API}/compose/projects/:name`,
+    method: "delete",
+    params,
+  }) as unknown as Promise<void>;
+};
+
+export const downComposeProjectAPI = (data: DownProjectReq) => {
+  return request({
+    url: `${BASE_API}/compose/projects/:name/down`,
     method: "post",
     data,
   }) as unknown as Promise<void>;
 };
 
-export const startComposeAPI = (data: StartComposeReq) => {
+export const getComposeProjectLogsAPI = (params: GetProjectLogsReq) => {
+  return request<GetProjectLogsRes>({
+    url: `${BASE_API}/compose/projects/:name/logs`,
+    method: "get",
+    params,
+  }) as unknown as Promise<GetProjectLogsRes>;
+};
+
+export const restartComposeProjectAPI = (data: RestartProjectReq) => {
   return request({
-    url: `${BASE_API}/compose/${data.name}/start`,
+    url: `${BASE_API}/compose/projects/:name/restart`,
     method: "post",
     data,
   }) as unknown as Promise<void>;
 };
 
-export const stopComposeAPI = (data: StopComposeReq) => {
+export const inspectComposeProjectAPI = (params: InspectProjectReq) => {
+  return request<InspectProjectRes>({
+    url: `${BASE_API}/compose/projects/:name/inspect`,
+    method: "get",
+    params,
+  }) as unknown as Promise<InspectProjectRes>;
+};
+
+export const getComposeProjectStatusAPI = (params: GetProjectStatusReq) => {
+  return request<GetProjectStatusRes>({
+    url: `${BASE_API}/compose/projects/:name/status`,
+    method: "get",
+    params,
+  }) as unknown as Promise<GetProjectStatusRes>;
+};
+
+export const upComposeProjectAPI = (data: UpProjectReq) => {
   return request({
-    url: `${BASE_API}/compose/${data.name}/stop`,
+    url: `${BASE_API}/compose/projects/:name/up`,
     method: "post",
     data,
   }) as unknown as Promise<void>;
 };
 
-export const upComposeAPI = (data: UpComposeReq) => {
-  return request({
-    url: `${BASE_API}/compose/${data.name}/up`,
+export const validateYamlAPI = (data: ValidateYamlReq) => {
+  return request<ValidateYamlRes>({
+    url: `${BASE_API}/compose/validate`,
     method: "post",
     data,
-  }) as unknown as Promise<void>;
+  }) as unknown as Promise<ValidateYamlRes>;
 };

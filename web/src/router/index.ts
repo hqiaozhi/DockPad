@@ -34,7 +34,7 @@ const routes: Array<RouteRecordRaw> = [
         path: "",
         name: "Dashboard",
         component: () => import("@/views/admin/Dashboard/Dashboard.vue"),
-        meta: { title: "首页概览", hideFooter: false },
+        meta: { title: "概览", hideFooter: false },
       },
       {
         path: "containers",
@@ -71,12 +71,6 @@ const routes: Array<RouteRecordRaw> = [
         name: "Registries",
         component: () => import("@/views/admin/registries/Registries.vue"),
         meta: { title: "镜像仓库" },
-      },
-      {
-        path: "system",
-        name: "System",
-        component: () => import("@/views/admin/system/System.vue"),
-        meta: { title: "系统信息" },
       },
       {
         path: "settings",

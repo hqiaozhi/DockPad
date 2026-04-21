@@ -1,71 +1,47 @@
 <!-- eslint-disable vue/multi-word-component-names -->
 <template>
   <div class="dashboard-container">
-    <el-row :gutter="20">
-      <el-col :xs="24" :sm="12" :md="6">
-        <el-card shadow="hover" class="stat-card">
-          <div class="stat-content">
-            <div class="stat-icon category-icon">
-              <el-icon><Document /></el-icon>
-            </div>
-            <div class="stat-info">
-              <div class="stat-value">{{ stats.total_categories }}</div>
-              <div class="stat-label">分类数量</div>
-            </div>
-          </div>
-        </el-card>
-      </el-col>
-      <el-col :xs="24" :sm="12" :md="6">
-        <el-card shadow="hover" class="stat-card">
-          <div class="stat-content">
-            <div class="stat-icon bank-icon">
-              <el-icon><Collection /></el-icon>
-            </div>
-            <div class="stat-info">
-              <div class="stat-value">{{ stats.total_question_banks }}</div>
-              <div class="stat-label">题库数量</div>
-            </div>
-          </div>
-        </el-card>
-      </el-col>
-      <el-col :xs="24" :sm="12" :md="6">
-        <el-card shadow="hover" class="stat-card">
-          <div class="stat-content">
-            <div class="stat-icon question-icon">
-              <el-icon><List /></el-icon>
-            </div>
-            <div class="stat-info">
-              <div class="stat-value">{{ stats.total_questions }}</div>
-              <div class="stat-label">题目数量</div>
-            </div>
-          </div>
-        </el-card>
-      </el-col>
-      <el-col :xs="24" :sm="12" :md="6">
-        <el-card shadow="hover" class="stat-card">
-          <div class="stat-content">
-            <div class="stat-icon user-icon">
-              <el-icon><User /></el-icon>
-            </div>
-            <div class="stat-info">
-              <div class="stat-value">{{ stats.total_practice_count }}</div>
-              <div class="stat-label">答题总数</div>
-            </div>
-          </div>
-        </el-card>
-      </el-col>
-    </el-row>
+    <el-card>
+      <template #header>
+        <div class="card-header">
+          <span>Docker 服务状态</span>
+          <el-button @click="loadStatus" :loading="loadingStatus">
+            <el-icon><Refresh /></el-icon>
+            刷新
+          </el-button>
+        </div>
+      </template>
+      <div class="status-content">
+        <div class="status-item">
+          <span class="status-label">服务状态:</span>
+          <el-tag :type="dockerStatus === 'running' ? 'success' : 'danger'" size="large">
+            {{ dockerStatus || '未知' }}
+          </el-tag>
+        </div>
+        <div class="status-actions">
+          <el-button type="success" @click="handleStart" :loading="actionLoading">
+            启动
+          </el-button>
+          <el-button type="warning" @click="handleStop" :loading="actionLoading">
+            停止
+          </el-button>
+          <el-button type="info" @click="handleRestart" :loading="actionLoading">
+            重启
+          </el-button>
+        </div>
+      </div>
+    </el-card>
 
     <el-row :gutter="20" style="margin-top: 20px">
       <el-col :xs="24" :sm="12" :md="6">
         <el-card shadow="hover" class="stat-card">
           <div class="stat-content">
-            <div class="stat-icon practice-icon">
-              <el-icon><TrendCharts /></el-icon>
+            <div class="stat-icon containers-icon">
+              <el-icon><Box /></el-icon>
             </div>
             <div class="stat-info">
-              <div class="stat-value">{{ stats.today_practice_count }}</div>
-              <div class="stat-label">今日练习</div>
+              <div class="stat-value">{{ stats.containers }}</div>
+              <div class="stat-label">容器数量</div>
             </div>
           </div>
         </el-card>
@@ -73,12 +49,12 @@
       <el-col :xs="24" :sm="12" :md="6">
         <el-card shadow="hover" class="stat-card">
           <div class="stat-content">
-            <div class="stat-icon correct-icon">
-              <el-icon><CircleCheck /></el-icon>
+            <div class="stat-icon images-icon">
+              <el-icon><Picture /></el-icon>
             </div>
             <div class="stat-info">
-              <div class="stat-value">{{ stats.accuracy_rate }}%</div>
-              <div class="stat-label">正确率</div>
+              <div class="stat-value">{{ stats.images }}</div>
+              <div class="stat-label">镜像数量</div>
             </div>
           </div>
         </el-card>
@@ -86,12 +62,12 @@
       <el-col :xs="24" :sm="12" :md="6">
         <el-card shadow="hover" class="stat-card">
           <div class="stat-content">
-            <div class="stat-icon wrong-icon">
-              <el-icon><Warning /></el-icon>
+            <div class="stat-icon volumes-icon">
+              <el-icon><FolderOpened /></el-icon>
             </div>
             <div class="stat-info">
-              <div class="stat-value">{{ stats.wrong_questions_count }}</div>
-              <div class="stat-label">错题数量</div>
+              <div class="stat-value">{{ stats.volumes }}</div>
+              <div class="stat-label">卷数量</div>
             </div>
           </div>
         </el-card>
@@ -99,12 +75,12 @@
       <el-col :xs="24" :sm="12" :md="6">
         <el-card shadow="hover" class="stat-card">
           <div class="stat-content">
-            <div class="stat-icon favorite-icon">
-              <el-icon><Star /></el-icon>
+            <div class="stat-icon networks-icon">
+              <el-icon><Connection /></el-icon>
             </div>
             <div class="stat-info">
-              <div class="stat-value">{{ stats.favorites_count }}</div>
-              <div class="stat-label">收藏数量</div>
+              <div class="stat-value">{{ stats.networks }}</div>
+              <div class="stat-label">网络数量</div>
             </div>
           </div>
         </el-card>
@@ -113,47 +89,283 @@
 
     <el-row :gutter="20" style="margin-top: 20px">
       <el-col :xs="24" :md="12">
-        <el-card shadow="hover">
+        <el-card>
           <template #header>
-            <span>快速开始</span>
+            <span>系统信息</span>
           </template>
-          <div class="quick-actions">
-            <el-button type="primary">开始练习</el-button>
-            <el-button type="success">浏览题库</el-button>
-            <el-button type="warning">复习错题</el-button>
-            <el-button type="info">查看收藏</el-button>
+          <div v-loading="loadingInfo">
+            <div class="info-grid" v-if="systemInfo">
+              <div class="info-item">
+                <span class="info-label">Docker 版本</span>
+                <span class="info-value">{{ systemInfo.server_version }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">操作系统</span>
+                <span class="info-value">{{ systemInfo.os }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">架构</span>
+                <span class="info-value">{{ systemInfo.architecture }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">CPU 核心数</span>
+                <span class="info-value">{{ systemInfo.cpus }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">总内存</span>
+                <span class="info-value">{{ formatMemory(systemInfo.total_memory) }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">Docker 根目录</span>
+                <span class="info-value">{{ systemInfo.docker_root_dir }}</span>
+              </div>
+            </div>
+          </div>
+        </el-card>
+      </el-col>
+
+      <el-col :xs="24" :md="12">
+        <el-card>
+          <template #header>
+            <span>磁盘使用情况</span>
+          </template>
+          <div v-loading="loadingDisk">
+            <div class="disk-grid" v-if="diskUsage">
+              <div class="disk-item">
+                <div class="disk-label">层大小</div>
+                <div class="disk-value">{{ formatBytes(diskUsage.layers_size) }}</div>
+              </div>
+              <div class="disk-item">
+                <div class="disk-label">容器数</div>
+                <div class="disk-value">{{ diskUsage.containers }}</div>
+              </div>
+              <div class="disk-item">
+                <div class="disk-label">镜像数</div>
+                <div class="disk-value">{{ diskUsage.images }}</div>
+              </div>
+              <div class="disk-item">
+                <div class="disk-label">卷数</div>
+                <div class="disk-value">{{ diskUsage.volumes }}</div>
+              </div>
+              <div class="disk-item">
+                <div class="disk-label">构建缓存</div>
+                <div class="disk-value">{{ diskUsage.build_cache }}</div>
+              </div>
+            </div>
           </div>
         </el-card>
       </el-col>
     </el-row>
+
+    <el-card style="margin-top: 20px">
+      <template #header>
+        <span>版本信息</span>
+      </template>
+      <div v-loading="loadingVersion">
+        <div class="version-grid" v-if="versionInfo">
+          <div class="info-item">
+            <span class="info-label">版本</span>
+            <span class="info-value">{{ versionInfo.version }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">API 版本</span>
+            <span class="info-value">{{ versionInfo.api_version }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">最低 API 版本</span>
+            <span class="info-value">{{ versionInfo.min_api_version }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">操作系统</span>
+            <span class="info-value">{{ versionInfo.os }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">架构</span>
+            <span class="info-value">{{ versionInfo.arch }}</span>
+          </div>
+        </div>
+      </div>
+    </el-card>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted } from "vue";
+import { ElMessage } from "element-plus";
+import { Refresh, Box, Picture, FolderOpened, Connection } from "@element-plus/icons-vue";
 import {
-  Document,
-  Collection,
-  List,
-  User,
-  TrendCharts,
-  CircleCheck,
-  Warning,
-  Star,
-} from "@element-plus/icons-vue";
+  getDockerServiceStatusAPI,
+  startDockerServiceAPI,
+  stopDockerServiceAPI,
+  restartDockerServiceAPI,
+  getSystemInfoAPI,
+  getDiskUsageAPI,
+  getVersionAPI,
+} from "@/api/system";
 
 const stats = ref({
-  total_categories: 0,
-  total_question_banks: 0,
-  total_questions: 0,
-  total_practice_count: 0,
-  today_practice_count: 0,
-  accuracy_rate: 0,
-  wrong_questions_count: 0,
-  favorites_count: 0,
+  containers: 0,
+  images: 0,
+  volumes: 0,
+  networks: 0,
 });
 
-onMounted(async () => {
+const loadingStatus = ref(false);
+const dockerStatus = ref("");
+const actionLoading = ref(false);
+
+const loadingInfo = ref(false);
+const systemInfo = ref<{
+  server_version: string;
+  os: string;
+  architecture: string;
+  cpus: number;
+  total_memory: number;
+  docker_root_dir: string;
+} | null>(null);
+
+const loadingDisk = ref(false);
+const diskUsage = ref<{
+  layers_size: number;
+  containers: number;
+  images: number;
+  volumes: number;
+  build_cache: number;
+} | null>(null);
+
+const loadingVersion = ref(false);
+const versionInfo = ref<{
+  version: string;
+  api_version: string;
+  min_api_version: string;
+  os: string;
+  arch: string;
+} | null>(null);
+
+const formatMemory = (bytes: number) => {
+  if (!bytes) return "未知";
+  const gb = bytes / (1024 * 1024 * 1024);
+  return `${gb.toFixed(2)} GB`;
+};
+
+const formatBytes = (bytes: number) => {
+  if (!bytes) return "0 B";
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  let unitIndex = 0;
+  let size = bytes;
+  while (size >= 1024 && unitIndex < units.length - 1) {
+    size /= 1024;
+    unitIndex++;
+  }
+  return `${size.toFixed(2)} ${units[unitIndex]}`;
+};
+
+const loadStatus = async () => {
+  loadingStatus.value = true;
+  try {
+    const res = await getDockerServiceStatusAPI();
+    dockerStatus.value = res.status;
+  } catch {
+    dockerStatus.value = "离线";
+  } finally {
+    loadingStatus.value = false;
+  }
+};
+
+const handleStart = async () => {
+  actionLoading.value = true;
+  try {
+    await startDockerServiceAPI();
+    ElMessage.success("Docker 服务正在启动");
+    await loadStatus();
+  } catch {
+    ElMessage.error("启动失败");
+  } finally {
+    actionLoading.value = false;
+  }
+};
+
+const handleStop = async () => {
+  actionLoading.value = true;
+  try {
+    await stopDockerServiceAPI();
+    ElMessage.success("Docker 服务正在停止");
+    await loadStatus();
+  } catch {
+    ElMessage.error("停止失败");
+  } finally {
+    actionLoading.value = false;
+  }
+};
+
+const handleRestart = async () => {
+  actionLoading.value = true;
+  try {
+    await restartDockerServiceAPI();
+    ElMessage.success("Docker 服务正在重启");
+    await loadStatus();
+  } catch {
+    ElMessage.error("重启失败");
+  } finally {
+    actionLoading.value = false;
+  }
+};
+
+const loadSystemInfo = async () => {
+  loadingInfo.value = true;
+  try {
+    systemInfo.value = await getSystemInfoAPI();
+  } catch {
+    ElMessage.error("获取系统信息失败");
+  } finally {
+    loadingInfo.value = false;
+  }
+};
+
+const loadDiskUsage = async () => {
+  loadingDisk.value = true;
+  try {
+    diskUsage.value = await getDiskUsageAPI();
+    if (diskUsage.value) {
+      stats.value.containers = diskUsage.value.containers;
+      stats.value.images = diskUsage.value.images;
+      stats.value.volumes = diskUsage.value.volumes;
+    }
+  } catch {
+    ElMessage.error("获取磁盘使用情况失败");
+  } finally {
+    loadingDisk.value = false;
+  }
+};
+
+const loadVersion = async () => {
+  loadingVersion.value = true;
+  try {
+    versionInfo.value = await getVersionAPI();
+  } catch {
+    ElMessage.error("获取版本信息失败");
+  } finally {
+    loadingVersion.value = false;
+  }
+};
+
+const loadNetworks = async () => {
+  try {
+    const res = await fetch("/api/v1/docker/networks");
+    const data = await res.json();
+    if (data.networks) {
+      stats.value.networks = data.networks.length;
+    }
+  } catch {
+  }
+};
+
+onMounted(() => {
+  loadStatus();
+  loadSystemInfo();
+  loadDiskUsage();
+  loadVersion();
+  loadNetworks();
 });
 </script>
 
@@ -162,6 +374,31 @@ onMounted(async () => {
   padding: 20px;
   background-color: #f5f7fa;
   min-height: calc(100vh - 50px);
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.status-content {
+  .status-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+
+    .status-label {
+      font-size: 16px;
+      font-weight: 500;
+    }
+  }
+
+  .status-actions {
+    display: flex;
+    gap: 12px;
+  }
 }
 
 .stat-card {
@@ -184,36 +421,20 @@ onMounted(async () => {
     color: #ffffff;
   }
 
-  .category-icon {
+  .containers-icon {
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   }
 
-  .bank-icon {
+  .images-icon {
     background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
   }
 
-  .question-icon {
+  .volumes-icon {
     background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
   }
 
-  .user-icon {
+  .networks-icon {
     background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
-  }
-
-  .practice-icon {
-    background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
-  }
-
-  .correct-icon {
-    background: linear-gradient(135deg, #30cfd0 0%, #330867 100%);
-  }
-
-  .wrong-icon {
-    background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%);
-  }
-
-  .favorite-icon {
-    background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
   }
 
   .stat-info {
@@ -231,78 +452,52 @@ onMounted(async () => {
   }
 }
 
-.quick-actions {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.bank-stats-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.bank-stats-item {
-  padding: 10px;
-  background-color: #f5f7fa;
-  border-radius: 6px;
-}
-
-.bank-stats-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 6px;
-}
-
-.bank-name {
-  font-weight: 600;
-  color: #303133;
-}
-
-.total-count {
-  font-size: 12px;
-  color: #606266;
-}
-
-.bank-stats-row {
-  display: flex;
-  justify-content: space-between;
+.info-grid,
+.version-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
   gap: 16px;
 }
 
-.bank-stats-detail,
-.bank-user-stats {
+.info-item {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 4px;
+
+  .info-label {
+    font-size: 12px;
+    color: #909399;
+  }
+
+  .info-value {
+    font-size: 14px;
+    color: #303133;
+    word-break: break-all;
+  }
 }
 
-.stats-label {
-  color: #909399;
-  font-weight: 500;
+.disk-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 20px;
 }
 
-.bank-stats-detail span {
-  color: #606266;
-}
+.disk-item {
+  text-align: center;
+  padding: 16px;
+  background: #f5f7fa;
+  border-radius: 8px;
 
-.bank-user-stats span {
-  color: #606266;
-}
+  .disk-label {
+    font-size: 12px;
+    color: #909399;
+    margin-bottom: 8px;
+  }
 
-.bank-user-stats .done {
-  color: #67c23a;
-}
-
-.bank-user-stats .undone {
-  color: #909399;
-}
-
-.bank-user-stats .wrong {
-  color: #f56c6c;
+  .disk-value {
+    font-size: 20px;
+    font-weight: 600;
+    color: #303133;
+  }
 }
 </style>

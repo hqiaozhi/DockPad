@@ -1,6 +1,5 @@
 import request, { BASE_API } from "./request";
 import type {
-  ContainerItem,
   CreateContainerReq,
   CreateContainerRes,
   GetContainersRes,

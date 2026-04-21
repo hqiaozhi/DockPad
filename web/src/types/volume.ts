@@ -18,7 +18,7 @@ export interface GetVolumesRes {
   list: VolumeItem[];
 }
 
-export interface GetVolumeRes extends VolumeItem {}
+export type GetVolumeRes = VolumeItem;
 
 export interface RemoveVolumeReq {
   name: string;

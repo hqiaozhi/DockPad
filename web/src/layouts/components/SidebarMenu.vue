@@ -152,7 +152,7 @@ const hasPermission = (permission?: string): boolean => {
 const defaultMenuItems = computed<MenuItem[]>(() => [
   {
     index: "/admin",
-    title: "首页概览",
+    title: "概览",
     icon: "HomeFilled",
     route: "/admin",
   },
@@ -182,7 +182,7 @@ const defaultMenuItems = computed<MenuItem[]>(() => [
   },
   {
     index: "/admin/compose",
-    title: "Compose项目",
+    title: "项目编排",
     icon: "Tickets",
     route: "/admin/compose",
   },
@@ -191,12 +191,6 @@ const defaultMenuItems = computed<MenuItem[]>(() => [
     title: "镜像仓库",
     icon: "House",
     route: "/admin/registries",
-  },
-  {
-    index: "/admin/system",
-    title: "系统信息",
-    icon: "InfoFilled",
-    route: "/admin/system",
   },
   {
     index: "/admin/settings",
