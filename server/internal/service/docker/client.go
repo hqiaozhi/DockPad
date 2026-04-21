@@ -89,7 +89,7 @@ type DockerService struct {
 }
 
 func New(ctx context.Context) IDockerService {
-	cli, err := client.NewClientWithOpts(client.FromEnv, client.WithHost("unix:///var/run/docker.sock"), client.WithAPIVersionNegotiation())
+	cli, err := client.New(client.WithHost("unix:///var/run/docker.sock"))
 	if err != nil {
 		panic(err)
 	}
