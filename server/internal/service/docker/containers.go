@@ -6,23 +6,27 @@ import (
 	"io"
 	"strings"
 
+	"net/netip"
+
+	"github.com/moby/moby/api/types/container"
+	"github.com/moby/moby/api/types/mount"
+	"github.com/moby/moby/api/types/network"
 	"github.com/moby/moby/client"
 )
 
 func (s *DockerService) ListContainers(ctx context.Context) ([]ContainersRes, error) {
 	var resp []ContainersRes
-	containers, err := s.Client.ContainerList(ctx, client.ContainerListOptions{All: true})
+	result, err := s.Client.ContainerList(ctx, client.ContainerListOptions{All: true})
 	if err != nil {
 		return nil, err
 	}
-	for _, c := range containers.Items {
+	for _, c := range result.Items {
 		id := strings.TrimPrefix(c.ID, "sha256:")[:12]
 		name := strings.TrimPrefix(c.Names[0], "/")
 		image := c.Image
 		status := c.Status
 		command := c.Command
 
-		// Format ports
 		var portsStr string
 		for _, p := range c.Ports {
 			if p.PublicPort > 0 {
@@ -43,11 +47,175 @@ func (s *DockerService) ListContainers(ctx context.Context) ([]ContainersRes, er
 	return resp, nil
 }
 
-// CreateContainer 创建容器
-func (s *DockerService) CreateContainer(ctx context.Context, config map[string]interface{}) (string, error) {
-	// 这里简化实现，实际应该根据配置创建容器
-	// 由于配置结构复杂，这里返回一个模拟的容器ID
-	return "container-id", nil
+func (s *DockerService) CreateContainer(ctx context.Context, config *CreateContainerConfig) (*CreateContainerResponse, error) {
+	if config.Image == "" {
+		return nil, fmt.Errorf("镜像名称不能为空")
+	}
+
+	containerConfig := &container.Config{
+		Image:  config.Image,
+		Labels: config.Labels,
+	}
+
+	if config.Name != "" {
+		containerConfig.Hostname = config.Name
+	}
+
+	if len(config.Command) > 0 {
+		containerConfig.Cmd = config.Command
+	}
+
+	if config.WorkDir != "" {
+		containerConfig.WorkingDir = config.WorkDir
+	}
+
+	if len(config.Env) > 0 {
+		env := make([]string, 0, len(config.Env))
+		for _, e := range config.Env {
+			env = append(env, e.Key+"="+e.Value)
+		}
+		containerConfig.Env = env
+	}
+
+	hostConfig := &container.HostConfig{}
+
+	if config.Memory > 0 {
+		hostConfig.Memory = config.Memory
+	}
+	if config.MemorySwap > 0 {
+		hostConfig.MemorySwap = config.MemorySwap
+	}
+	if config.CPUCount > 0 {
+		hostConfig.CPUCount = config.CPUCount
+	}
+	if config.CPUShares > 0 {
+		hostConfig.CPUShares = config.CPUShares
+	}
+	if config.CPUQuota > 0 {
+		hostConfig.CPUQuota = config.CPUQuota
+	}
+	if config.BlkioWeight > 0 {
+		hostConfig.BlkioWeight = uint16(config.BlkioWeight)
+	}
+	if config.RestartPolicy != "" {
+		hostConfig.RestartPolicy = container.RestartPolicy{
+			Name: container.RestartPolicyMode(config.RestartPolicy),
+		}
+	}
+	if config.Privileged {
+		hostConfig.Privileged = true
+	}
+	if config.ReadonlyRootfs {
+		hostConfig.ReadonlyRootfs = true
+	}
+	if len(config.CapAdd) > 0 {
+		hostConfig.CapAdd = config.CapAdd
+	}
+	if len(config.CapDrop) > 0 {
+		hostConfig.CapDrop = config.CapDrop
+	}
+	if len(config.GroupAdd) > 0 {
+		hostConfig.GroupAdd = config.GroupAdd
+	}
+	if len(config.SecurityOpt) > 0 {
+		hostConfig.SecurityOpt = config.SecurityOpt
+	}
+	if config.IPCMode != "" {
+		hostConfig.IpcMode = container.IpcMode(config.IPCMode)
+	}
+	if config.PIDMode != "" {
+		hostConfig.PidMode = container.PidMode(config.PIDMode)
+	}
+	if config.UTSMode != "" {
+		hostConfig.UTSMode = container.UTSMode(config.UTSMode)
+	}
+	if len(config.DNSSearch) > 0 {
+		hostConfig.DNSSearch = config.DNSSearch
+	}
+	if len(config.ExtraHosts) > 0 {
+		hostConfig.ExtraHosts = config.ExtraHosts
+	}
+
+	if len(config.Ports) > 0 {
+		exposedPorts := make(network.PortSet)
+		portBindings := make(network.PortMap)
+
+		for _, p := range config.Ports {
+			containerPort := p.ContainerPort
+			if containerPort == "" {
+				continue
+			}
+			protocol := p.Protocol
+			if protocol == "" {
+				protocol = "tcp"
+			}
+			dockerPort := network.MustParsePort(containerPort + "/" + protocol)
+			exposedPorts[dockerPort] = struct{}{}
+
+			if p.HostPort != "" {
+				hostIP := p.HostIP
+				if hostIP == "" {
+					hostIP = "0.0.0.0"
+				}
+				parsedIP, _ := netip.ParseAddr(hostIP)
+				portBindings[dockerPort] = []network.PortBinding{
+					{
+						HostIP:   parsedIP,
+						HostPort: p.HostPort,
+					},
+				}
+			}
+		}
+		containerConfig.ExposedPorts = exposedPorts
+		hostConfig.PortBindings = portBindings
+	}
+
+	if len(config.Mounts) > 0 {
+		mounts := make([]mount.Mount, 0, len(config.Mounts))
+		for _, m := range config.Mounts {
+			if m.Source == "" || m.Destination == "" {
+				continue
+			}
+			mountType := mount.TypeBind
+			if m.Type != "" {
+				mountType = mount.Type(m.Type)
+			}
+			readOnly := m.Mode == "ro"
+			mounts = append(mounts, mount.Mount{
+				Type:     mountType,
+				Source:   m.Source,
+				Target:   m.Destination,
+				ReadOnly: readOnly,
+			})
+		}
+		hostConfig.Mounts = mounts
+	}
+
+	networkingConfig := &network.NetworkingConfig{}
+	if len(config.Networks) > 0 {
+		endpointsConfig := make(map[string]*network.EndpointSettings)
+		for _, net := range config.Networks {
+			endpointsConfig[net] = &network.EndpointSettings{}
+		}
+		networkingConfig.EndpointsConfig = endpointsConfig
+	}
+
+	createResp, err := s.Client.ContainerCreate(ctx, client.ContainerCreateOptions{
+		Config:           containerConfig,
+		HostConfig:       hostConfig,
+		NetworkingConfig: networkingConfig,
+		Name:             config.Name,
+		Image:            config.Image,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("创建容器失败: %w", err)
+	}
+
+	return &CreateContainerResponse{
+		ContainerID: createResp.ID,
+		Name:        config.Name,
+		Warning:     "",
+	}, nil
 }
 
 // StartContainer 启动容器
@@ -87,7 +255,6 @@ func (s *DockerService) InspectContainer(ctx context.Context, containerID string
 	status := c.Container.State.Status
 	command := strings.Join(c.Container.Config.Cmd, " ")
 
-	// Format ports
 	var portsStr string
 	for _, p := range c.Container.NetworkSettings.Ports {
 		for _, binding := range p {
@@ -159,8 +326,7 @@ func (s *DockerService) ExecContainer(ctx context.Context, containerID string, c
 	}
 
 	execAttachOptions := client.ExecAttachOptions{
-		ConsoleSize: client.ConsoleSize{},
-		TTY:         true,
+		TTY: true,
 	}
 
 	resp, err := s.Client.ExecAttach(ctx, execID, execAttachOptions)
@@ -178,10 +344,6 @@ func (s *DockerService) ExecContainerInteractive(ctx context.Context, containerI
 		AttachStdout: true,
 		AttachStderr: true,
 		TTY:          true,
-		ConsoleSize: client.ConsoleSize{
-			Width:  uint(cols),
-			Height: uint(rows),
-		},
 	}
 
 	execCreateResult, err := s.Client.ExecCreate(ctx, containerID, execConfig)
@@ -193,10 +355,6 @@ func (s *DockerService) ExecContainerInteractive(ctx context.Context, containerI
 
 	execAttachOptions := client.ExecAttachOptions{
 		TTY: true,
-		ConsoleSize: client.ConsoleSize{
-			Width:  uint(cols),
-			Height: uint(rows),
-		},
 	}
 
 	resp, err := s.Client.ExecAttach(ctx, execID, execAttachOptions)

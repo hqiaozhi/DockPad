@@ -2,49 +2,79 @@ package compose
 
 import (
 	"context"
+
+	"DockPad/internal/service/compose"
 )
 
-type ComposeResponse struct {
-	List []string
+type GetProjectsResponse struct {
+	Projects []compose.ProjectInfo
 }
 
-func (c *Compose) GetComposeProjects(ctx context.Context) (res *ComposeResponse, err error) {
-	projects, err := c.SVC.DockerService.ListCompose(ctx)
+func (c *Compose) GetProjects(ctx context.Context) (*GetProjectsResponse, error) {
+	projects, err := c.SVC.ComposeService.GetProjects(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	return &ComposeResponse{List: projects}, nil
+	return &GetProjectsResponse{Projects: projects}, nil
 }
 
-func (c *Compose) CreateCompose(ctx context.Context, dirPath string, config map[string]interface{}) (projectName string, err error) {
-	return c.SVC.DockerService.CreateCompose(ctx, dirPath, config)
+func (c *Compose) CreateProject(ctx context.Context, req compose.CreateProjectReq) (*compose.CreateProjectRes, error) {
+	return c.SVC.ComposeService.CreateProject(ctx, req)
 }
 
-func (c *Compose) UpCompose(ctx context.Context, yamlPath string) error {
-	return c.SVC.DockerService.UpCompose(ctx, yamlPath)
+func (c *Compose) UpProject(ctx context.Context, yamlPath string) error {
+	return c.SVC.ComposeService.UpProject(ctx, yamlPath)
 }
 
-func (c *Compose) DownCompose(ctx context.Context, projectName string) error {
-	return c.SVC.DockerService.DownCompose(ctx, projectName)
+func (c *Compose) DownProject(ctx context.Context, name string, yamlPath string) error {
+	return c.SVC.ComposeService.DownProject(ctx, name, yamlPath)
 }
 
-func (c *Compose) StartCompose(ctx context.Context, projectName string) error {
-	return c.SVC.DockerService.StartCompose(ctx, projectName)
+func (c *Compose) RestartProject(ctx context.Context, name string, yamlPath string) error {
+	return c.SVC.ComposeService.RestartProject(ctx, name, yamlPath)
 }
 
-func (c *Compose) StopCompose(ctx context.Context, projectName string) error {
-	return c.SVC.DockerService.StopCompose(ctx, projectName)
+func (c *Compose) RemoveProject(ctx context.Context, name string, yamlPath string) error {
+	return c.SVC.ComposeService.RemoveProject(ctx, name, yamlPath)
 }
 
-func (c *Compose) RestartCompose(ctx context.Context, projectName string) error {
-	return c.SVC.DockerService.RestartCompose(ctx, projectName)
+func (c *Compose) GetProjectStatus(ctx context.Context, name string, yamlPath string) (*compose.ServiceStatus, error) {
+	return c.SVC.ComposeService.GetProjectStatus(ctx, name, yamlPath)
 }
 
-func (c *Compose) RemoveCompose(ctx context.Context, projectName string) error {
-	return c.SVC.DockerService.RemoveCompose(ctx, projectName)
+func (c *Compose) GetProjectLogs(ctx context.Context, name string, tail int, since string) (string, error) {
+	return c.SVC.ComposeService.GetProjectLogs(ctx, name, tail, since)
 }
 
-func (c *Compose) LogsCompose(ctx context.Context, projectName string) (logs string, err error) {
-	return c.SVC.DockerService.LogsCompose(ctx, projectName)
+func (c *Compose) InspectProject(ctx context.Context, name string, yamlPath string) (*compose.ProjectInfo, error) {
+	return c.SVC.ComposeService.InspectProject(ctx, name, yamlPath)
 }
+
+func (c *Compose) ListFiles(ctx context.Context, dirPath string) ([]compose.FileInfo, error) {
+	return c.SVC.ComposeService.ListFiles(ctx, dirPath)
+}
+
+func (c *Compose) ReadFile(ctx context.Context, filePath string) (string, error) {
+	return c.SVC.ComposeService.ReadFile(ctx, filePath)
+}
+
+func (c *Compose) CreateFile(ctx context.Context, req compose.CreateFileReq) error {
+	return c.SVC.ComposeService.CreateFile(ctx, req)
+}
+
+func (c *Compose) UpdateFile(ctx context.Context, req compose.UpdateFileReq) error {
+	return c.SVC.ComposeService.UpdateFile(ctx, req)
+}
+
+func (c *Compose) DeleteFile(ctx context.Context, req compose.DeleteFileReq) error {
+	return c.SVC.ComposeService.DeleteFile(ctx, req)
+}
+
+func (c *Compose) ValidateYaml(ctx context.Context, yamlPath string) (*compose.ValidateYamlRes, error) {
+	return c.SVC.ComposeService.ValidateYaml(ctx, yamlPath)
+}
+
+type ProjectInfo = compose.ProjectInfo
+type ServiceStatus = compose.ServiceStatus
+type FileInfo = compose.FileInfo

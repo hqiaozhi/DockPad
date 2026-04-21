@@ -3,9 +3,6 @@ package docker
 import (
 	"context"
 
-	"github.com/docker/cli/cli/command"
-	"github.com/docker/compose/v5/pkg/api"
-	"github.com/docker/compose/v5/pkg/compose"
 	"github.com/moby/moby/client"
 )
 
@@ -41,7 +38,7 @@ type IDockerService interface {
 
 	// 容器管理
 	ListContainers(ctx context.Context) ([]ContainersRes, error)
-	CreateContainer(ctx context.Context, config map[string]interface{}) (string, error)
+	CreateContainer(ctx context.Context, config *CreateContainerConfig) (*CreateContainerResponse, error)
 	StartContainer(ctx context.Context, containerID string) error
 	StopContainer(ctx context.Context, containerID string) error
 	RestartContainer(ctx context.Context, containerID string) error
@@ -70,45 +67,21 @@ type IDockerService interface {
 	GetDiskUsage(ctx context.Context) (DiskUsageRes, error)
 	Ping(ctx context.Context) error
 	GetVersion(ctx context.Context) (VersionRes, error)
-
-	// compose管理
-	ListCompose(ctx context.Context) ([]string, error)
-	CreateCompose(ctx context.Context, dirPath string, config map[string]interface{}) (string, error)
-	UpCompose(ctx context.Context, yamlPath string) error
-	DownCompose(ctx context.Context, projectName string) error
-	StartCompose(ctx context.Context, projectName string) error
-	StopCompose(ctx context.Context, projectName string) error
-	RestartCompose(ctx context.Context, projectName string) error
-	RemoveCompose(ctx context.Context, projectName string) error
-	LogsCompose(ctx context.Context, projectName string) (string, error)
 }
 
 type DockerService struct {
-	ctx           context.Context
-	Client        *client.Client
-	ComposeClient api.Compose
+	ctx    context.Context
+	Client *client.Client
 }
 
 func New(ctx context.Context) IDockerService {
-	//macos unix:///Users/qzh/.docker/run/docker.sock
-	//linux unix:///var/run/docker.sock
 	cli, err := client.New(client.WithHost("unix:///Users/qzh/.docker/run/docker.sock"))
 	if err != nil {
 		panic(err)
 	}
 
-	// 创建 compose 客户端
-	dockerCLI, err := command.NewDockerCli()
-	if err != nil {
-		panic(err)
-	}
-	composeClient, err := compose.NewComposeService(dockerCLI)
-	if err != nil {
-		panic(err)
-	}
 	return &DockerService{
-		ctx:           ctx,
-		Client:        cli,
-		ComposeClient: composeClient,
+		ctx:    ctx,
+		Client: cli,
 	}
 }

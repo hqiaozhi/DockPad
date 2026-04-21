@@ -3,6 +3,7 @@ package containers
 import (
 	"context"
 
+	"DockPad/internal/service/docker"
 	"github.com/moby/moby/client"
 )
 
@@ -56,7 +57,7 @@ func (c *Containers) GetContainer(ctx context.Context, id string) (res *Containe
 	}, nil
 }
 
-func (c *Containers) CreateContainer(ctx context.Context, config map[string]interface{}) (containerID string, err error) {
+func (c *Containers) CreateContainer(ctx context.Context, config *docker.CreateContainerConfig) (*docker.CreateContainerResponse, error) {
 	return c.SVC.DockerService.CreateContainer(ctx, config)
 }
 

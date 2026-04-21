@@ -5,34 +5,61 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"runtime"
 )
 
 // StartDockerService 启动Docker服务
 func (s *DockerService) StartDockerService() error {
-	cmd := exec.Command("sudo", "systemctl", "start", "docker")
+	if runtime.GOOS == "linux" {
+		cmd := exec.Command("sudo", "systemctl", "start", "docker")
+		return cmd.Run()
+	}
+	cmd := exec.Command("open", "-a", "Docker")
 	return cmd.Run()
 }
 
 // StopDockerService 停止Docker服务
 func (s *DockerService) StopDockerService() error {
-	cmd := exec.Command("sudo", "systemctl", "stop", "docker")
+	if runtime.GOOS == "linux" {
+		cmd := exec.Command("sudo", "systemctl", "stop", "docker")
+		return cmd.Run()
+	}
+	cmd := exec.Command("osascript", "-e", `quit app "Docker"`)
 	return cmd.Run()
 }
 
 // RestartDockerService 重启Docker服务
 func (s *DockerService) RestartDockerService() error {
-	cmd := exec.Command("sudo", "systemctl", "restart", "docker")
-	return cmd.Run()
+	if runtime.GOOS == "linux" {
+		cmd := exec.Command("sudo", "systemctl", "restart", "docker")
+		return cmd.Run()
+	}
+	if err := s.StopDockerService(); err != nil {
+		return err
+	}
+	return s.StartDockerService()
 }
 
 // CheckDockerServiceStatus 检查Docker服务状态
 func (s *DockerService) CheckDockerServiceStatus() (string, error) {
-	cmd := exec.Command("sudo", "systemctl", "status", "docker")
+	if runtime.GOOS == "darwin" {
+		cmd := exec.Command("docker", "info")
+		_, err := cmd.CombinedOutput()
+		if err != nil {
+			return "offline", err
+		}
+		return "running", nil
+	}
+	cmd := exec.Command("systemctl", "is-active", "docker")
 	output, err := cmd.CombinedOutput()
 	if err != nil {
-		return string(output), err
+		return "offline", err
 	}
-	return string(output), nil
+	status := string(output)
+	if status == "active\n" {
+		return "running", nil
+	}
+	return status, nil
 }
 
 const daemonConfigPath = "/etc/docker/daemon.json"
@@ -52,7 +79,6 @@ func (s *DockerService) GetRegistryMirrors() ([]RegistryMirror, error) {
 		return nil, fmt.Errorf("解析 daemon.json 失败: %w", err)
 	}
 
-	// 构建结果，标记哪些是不安全仓库
 	mirrorMap := make(map[string]bool)
 	for _, insecure := range config.InsecureRegistries {
 		mirrorMap[insecure] = true
@@ -76,7 +102,6 @@ func (s *DockerService) AddRegistryMirrors(req AddRegistryMirrorReq) error {
 		return err
 	}
 
-	// 添加镜像仓库到 registry-mirrors
 	for _, mirror := range req.Mirrors {
 		exists := false
 		for _, existing := range config.RegistryMirrors {
@@ -90,7 +115,6 @@ func (s *DockerService) AddRegistryMirrors(req AddRegistryMirrorReq) error {
 		}
 	}
 
-	// 如果是不安全仓库，同时添加到 insecure-registries
 	if req.Insecure {
 		for _, mirror := range req.Mirrors {
 			exists := false
@@ -116,7 +140,6 @@ func (s *DockerService) RemoveRegistryMirror(mirror string) error {
 		return err
 	}
 
-	// 从 registry-mirrors 中删除
 	found := false
 	newMirrors := make([]string, 0, len(config.RegistryMirrors))
 	for _, existing := range config.RegistryMirrors {
@@ -128,7 +151,6 @@ func (s *DockerService) RemoveRegistryMirror(mirror string) error {
 	}
 	config.RegistryMirrors = newMirrors
 
-	// 从 insecure-registries 中也删除
 	newInsecure := make([]string, 0, len(config.InsecureRegistries))
 	for _, existing := range config.InsecureRegistries {
 		if existing == mirror {
@@ -191,7 +213,6 @@ func (s *DockerService) loadDaemonConfig() (*DaemonConfig, error) {
 
 // saveDaemonConfig 保存 daemon.json 配置
 func (s *DockerService) saveDaemonConfig(config *DaemonConfig) error {
-	// 确保目录存在
 	dir := "/etc/docker"
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		return fmt.Errorf("创建目录失败: %w", err)
@@ -202,7 +223,6 @@ func (s *DockerService) saveDaemonConfig(config *DaemonConfig) error {
 		return fmt.Errorf("序列化配置失败: %w", err)
 	}
 
-	// 使用 sudo 写入文件
 	tempFile := "/tmp/docker_daemon.json"
 	if err := os.WriteFile(tempFile, data, 0644); err != nil {
 		return fmt.Errorf("写入临时文件失败: %w", err)
