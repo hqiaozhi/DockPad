@@ -39,7 +39,12 @@
       >
         <el-table-column prop="name" label="卷名称" min-width="200" />
         <el-table-column prop="driver" label="驱动类型" width="120" />
-        <el-table-column prop="mountpoint" label="挂载点" min-width="300" show-overflow-tooltip />
+        <el-table-column
+          prop="mountpoint"
+          label="挂载点"
+          min-width="300"
+          show-overflow-tooltip
+        />
         <el-table-column label="标签" width="150">
           <template #default="{ row }">
             <template v-if="row.labels && Object.keys(row.labels).length > 0">
@@ -76,7 +81,11 @@
           <el-input v-model="createForm.name" placeholder="输入卷名称" />
         </el-form-item>
         <el-form-item label="驱动类型">
-          <el-select v-model="createForm.driver" placeholder="选择驱动类型" style="width: 100%">
+          <el-select
+            v-model="createForm.driver"
+            placeholder="选择驱动类型"
+            style="width: 100%"
+          >
             <el-option label="local" value="local" />
           </el-select>
         </el-form-item>
@@ -95,11 +104,7 @@
 import { ref, computed, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus, Search, Refresh } from "@element-plus/icons-vue";
-import {
-  getVolumesAPI,
-  createVolumeAPI,
-  removeVolumeAPI,
-} from "@/api/volumes";
+import { getVolumesAPI, createVolumeAPI, removeVolumeAPI } from "@/api/volumes";
 import type { VolumeItem } from "@/types/volume";
 
 const loading = ref(false);
@@ -153,7 +158,7 @@ const handleRemove = async (row: VolumeItem) => {
     await ElMessageBox.confirm(
       `确定删除卷 "${row.name}" 吗? 此操作不可恢复!`,
       "警告",
-      { type: "warning" }
+      { type: "warning" },
     );
     loadingMap.value[row.name] = true;
     await removeVolumeAPI({ name: row.name });

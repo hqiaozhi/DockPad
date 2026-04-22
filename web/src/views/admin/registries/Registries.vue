@@ -61,8 +61,11 @@
             <el-table-column prop="url" label="仓库地址" min-width="200" />
             <el-table-column label="类型" width="100">
               <template #default="{ row }">
-                <el-tag :type="row.insecure ? 'warning' : 'success'" size="small">
-                  {{ row.insecure ? 'HTTP' : 'HTTPS' }}
+                <el-tag
+                  :type="row.insecure ? 'warning' : 'success'"
+                  size="small"
+                >
+                  {{ row.insecure ? "HTTP" : "HTTPS" }}
                 </el-tag>
               </template>
             </el-table-column>
@@ -81,7 +84,11 @@
         </el-tab-pane>
 
         <el-tab-pane label="登录仓库" name="login">
-          <el-form :model="loginForm" label-width="120px" style="max-width: 500px; margin-top: 20px">
+          <el-form
+            :model="loginForm"
+            label-width="120px"
+            style="max-width: 500px; margin-top: 20px"
+          >
             <el-form-item label="仓库地址" required>
               <el-input
                 v-model="loginForm.server_address"
@@ -109,7 +116,11 @@
       </el-tabs>
     </el-card>
 
-    <el-dialog v-model="showAddMirrorDialog" title="添加镜像加速器" width="500px">
+    <el-dialog
+      v-model="showAddMirrorDialog"
+      title="添加镜像加速器"
+      width="500px"
+    >
       <el-form :model="mirrorForm" label-width="120px">
         <el-form-item label="加速器地址" required>
           <el-input
@@ -126,7 +137,11 @@
       </el-form>
       <template #footer>
         <el-button @click="showAddMirrorDialog = false">取消</el-button>
-        <el-button type="primary" @click="handleAddMirror" :loading="addingMirror">
+        <el-button
+          type="primary"
+          @click="handleAddMirror"
+          :loading="addingMirror"
+        >
           添加
         </el-button>
       </template>
@@ -192,7 +207,11 @@ const loadMirrors = async () => {
 };
 
 const handleLogin = async () => {
-  if (!loginForm.value.server_address || !loginForm.value.username || !loginForm.value.password) {
+  if (
+    !loginForm.value.server_address ||
+    !loginForm.value.username ||
+    !loginForm.value.password
+  ) {
     ElMessage.warning("请填写完整的登录信息");
     return;
   }
@@ -230,7 +249,7 @@ const handleBatchLogout = async () => {
   try {
     await ElMessageBox.confirm(
       `确定从 ${selectedRegistries.value.length} 个仓库登出吗?`,
-      "提示"
+      "提示",
     );
     logging.value = true;
     for (const addr of selectedRegistries.value) {

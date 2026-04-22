@@ -54,25 +54,13 @@
         <el-table-column prop="created" label="创建时间" width="180" />
         <el-table-column label="操作" width="340" fixed="right">
           <template #default="{ row }">
-            <el-button
-              type="info"
-              size="small"
-              @click="handleInfo(row)"
-            >
+            <el-button type="info" size="small" @click="handleInfo(row)">
               详情
             </el-button>
-            <el-button
-              type="primary"
-              size="small"
-              @click="handleTag(row)"
-            >
+            <el-button type="primary" size="small" @click="handleTag(row)">
               打标签
             </el-button>
-            <el-button
-              type="success"
-              size="small"
-              @click="handlePush(row)"
-            >
+            <el-button type="success" size="small" @click="handlePush(row)">
               推送
             </el-button>
             <el-button
@@ -88,18 +76,45 @@
       </el-table>
     </el-card>
 
-    <el-dialog v-model="showPullDialog" title="拉取镜像" width="500px">
+    <el-dialog v-model="showPullDialog" title="拉取镜像" width="600px">
       <el-form :model="pullForm" label-width="100px">
         <el-form-item label="镜像名称" required>
           <el-input
             v-model="pullForm.image"
             placeholder="例如: nginx:latest 或 nginx"
+            :disabled="pulling"
           />
         </el-form-item>
       </el-form>
+      <el-scrollbar
+        height="200px"
+        v-if="pullLogs.length > 0"
+        style="margin-top: 12px"
+        ref="pullScrollbar"
+      >
+        <div class="push-logs" ref="pullLogsContainer">
+          <div
+            v-for="(log, index) in pullLogs"
+            :key="index"
+            class="push-log-item"
+          >
+            {{ log }}
+          </div>
+        </div>
+      </el-scrollbar>
       <template #footer>
-        <el-button @click="showPullDialog = false">取消</el-button>
-        <el-button type="primary" @click="handlePull" :loading="pulling">
+        <el-button @click="handleClosePull" :disabled="!pulling"
+          >关闭</el-button
+        >
+        <el-button
+          type="danger"
+          @click="handleCancelPull"
+          v-if="pulling"
+          :loading="cancellingPull"
+        >
+          取消拉取
+        </el-button>
+        <el-button type="primary" @click="handlePull" v-else :loading="pulling">
           拉取
         </el-button>
       </template>
@@ -127,7 +142,9 @@
 
     <el-dialog v-model="showInfoDialog" title="镜像详情" width="900px">
       <div v-if="infoData" class="info-content">
-        <pre class="info-json">{{ JSON.stringify(infoData.data, null, 2) }}</pre>
+        <pre class="info-json">{{
+          JSON.stringify(infoData.data, null, 2)
+        }}</pre>
       </div>
     </el-dialog>
 
@@ -160,7 +177,11 @@
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="description" label="描述" show-overflow-tooltip />
+          <el-table-column
+            prop="description"
+            label="描述"
+            show-overflow-tooltip
+          />
         </el-table>
       </div>
     </el-dialog>
@@ -175,19 +196,40 @@
           />
         </el-form-item>
       </el-form>
-      <el-scrollbar height="200px" v-if="pushLogs.length > 0" style="margin-top: 12px">
-        <div class="push-logs">
-          <div v-for="(log, index) in pushLogs" :key="index" class="push-log-item">
+      <el-scrollbar
+        height="200px"
+        v-if="pushLogs.length > 0"
+        style="margin-top: 12px"
+        ref="pushScrollbar"
+      >
+        <div class="push-logs" ref="pushLogsContainer">
+          <div
+            v-for="(log, index) in pushLogs"
+            :key="index"
+            class="push-log-item"
+          >
             {{ log }}
           </div>
         </div>
       </el-scrollbar>
       <template #footer>
-        <el-button @click="handleClosePush" :disabled="!pushing">关闭</el-button>
-        <el-button type="danger" @click="handleCancelPush" v-if="pushing" :loading="cancelling">
+        <el-button @click="handleClosePush" :disabled="!pushing"
+          >关闭</el-button
+        >
+        <el-button
+          type="danger"
+          @click="handleCancelPush"
+          v-if="pushing"
+          :loading="cancelling"
+        >
           取消推送
         </el-button>
-        <el-button type="primary" @click="handlePushSubmit" v-else :loading="pushing">
+        <el-button
+          type="primary"
+          @click="handlePushSubmit"
+          v-else
+          :loading="pushing"
+        >
           推送
         </el-button>
       </template>
@@ -196,13 +238,14 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, onMounted, nextTick } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { Download, Search, Refresh, Upload } from "@element-plus/icons-vue";
+import { Download, Search, Refresh } from "@element-plus/icons-vue";
 import {
   getImagesAPI,
   getImageAPI,
-  pullImageAPI,
+  pullImageWithProgress,
+  cancelPullAPI,
   removeImageAPI,
   tagImageAPI,
   pushImageWithProgress,
@@ -211,6 +254,17 @@ import {
 } from "@/api/images";
 import type { ImageItem, ImageSearchItem } from "@/types/image";
 
+const formatBytes = (bytes: number): string => {
+  if (bytes === 0) return "0 B";
+  const k = 1024;
+  const sizes = ["B", "KB", "MB", "GB", "TB", "PB"];
+  const i = Math.min(
+    Math.floor(Math.log(bytes) / Math.log(k)),
+    sizes.length - 1,
+  );
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + " " + sizes[i];
+};
+
 const loading = ref(false);
 const images = ref<ImageItem[]>([]);
 const searchQuery = ref("");
@@ -218,7 +272,11 @@ const loadingMap = ref<Record<string, boolean>>({});
 
 const showPullDialog = ref(false);
 const pulling = ref(false);
+const cancellingPull = ref(false);
 const pullForm = ref({ image: "" });
+const pullLogs = ref<string[]>([]);
+const pullScrollbar = ref();
+const pullLogsContainer = ref();
 
 const showTagDialog = ref(false);
 const tagging = ref(false);
@@ -237,6 +295,8 @@ const pushing = ref(false);
 const cancelling = ref(false);
 const pushForm = ref({ image: "" });
 const pushLogs = ref<string[]>([]);
+const pushScrollbar = ref();
+const pushLogsContainer = ref();
 
 const filteredImages = computed(() => {
   if (!searchQuery.value) return images.value;
@@ -244,7 +304,7 @@ const filteredImages = computed(() => {
   return images.value.filter(
     (img) =>
       img.repository.toLowerCase().includes(query) ||
-      img.tag.toLowerCase().includes(query)
+      img.tag.toLowerCase().includes(query),
   );
 });
 
@@ -266,17 +326,81 @@ const handlePull = async () => {
     return;
   }
   pulling.value = true;
+  pullLogs.value = [];
+
+  const close = pullImageWithProgress(pullForm.value.image, {
+    onProgress: (item) => {
+      const time = new Date().toLocaleTimeString();
+      let log = `[${time}]`;
+      if (item.id) {
+        log += ` [${item.id.substring(0, 12)}]`;
+      }
+      log += ` ${item.status}`;
+      if (item.progress) {
+        log += ` ${item.progress}`;
+      } else if (
+        item.progressDetail &&
+        item.progressDetail.current > 0 &&
+        item.progressDetail.total > 0
+      ) {
+        const current = formatBytes(item.progressDetail.current);
+        const total = formatBytes(item.progressDetail.total);
+        const percent = (
+          (item.progressDetail.current / item.progressDetail.total) *
+          100
+        ).toFixed(1);
+        log += ` ${current} / ${total} (${percent}%)`;
+      }
+      pullLogs.value.push(log);
+      nextTick(() => {
+        if (pullScrollbar.value && pullLogsContainer.value) {
+          pullScrollbar.value.setScrollTop(
+            pullLogsContainer.value.scrollHeight,
+          );
+        }
+      });
+    },
+    onError: (error) => {
+      ElMessage.error(error);
+      pulling.value = false;
+    },
+    onDone: () => {
+      ElMessage.success("镜像拉取成功");
+      pulling.value = false;
+      showPullDialog.value = false;
+      pullForm.value.image = "";
+      pullLogs.value = [];
+      loadImages();
+    },
+  });
+
+  setTimeout(() => {
+    if (pulling.value) {
+      close?.();
+      ElMessage.error("拉取超时");
+      pulling.value = false;
+    }
+  }, 60000);
+};
+
+const handleCancelPull = async () => {
   try {
-    await pullImageAPI({ image: pullForm.value.image });
-    ElMessage.success("镜像拉取成功");
-    showPullDialog.value = false;
-    pullForm.value.image = "";
-    await loadImages();
-  } catch {
-    ElMessage.error("镜像拉取失败");
-  } finally {
+    cancellingPull.value = true;
+    await cancelPullAPI(pullForm.value.image);
+    ElMessage.info("已取消拉取");
     pulling.value = false;
+    pullLogs.value.push("拉取已取消");
+  } catch {
+    ElMessage.error("取消拉取失败");
+  } finally {
+    cancellingPull.value = false;
   }
+};
+
+const handleClosePull = () => {
+  showPullDialog.value = false;
+  pullForm.value.image = "";
+  pullLogs.value = [];
 };
 
 const handleTag = (row: ImageItem) => {
@@ -321,9 +445,36 @@ const handlePushSubmit = async () => {
   pushLogs.value = [];
 
   const close = pushImageWithProgress(pushForm.value.image, {
-    onProgress: (status, progress) => {
-      const log = progress ? `${status} ${progress}` : status;
+    onProgress: (item) => {
+      const time = new Date().toLocaleTimeString();
+      let log = `[${time}]`;
+      if (item.id) {
+        log += ` [${item.id.substring(0, 12)}]`;
+      }
+      log += ` ${item.status}`;
+      if (item.progress) {
+        log += ` ${item.progress}`;
+      } else if (
+        item.progressDetail &&
+        item.progressDetail.current > 0 &&
+        item.progressDetail.total > 0
+      ) {
+        const current = formatBytes(item.progressDetail.current);
+        const total = formatBytes(item.progressDetail.total);
+        const percent = (
+          (item.progressDetail.current / item.progressDetail.total) *
+          100
+        ).toFixed(1);
+        log += ` ${current} / ${total} (${percent}%)`;
+      }
       pushLogs.value.push(log);
+      nextTick(() => {
+        if (pushScrollbar.value && pushLogsContainer.value) {
+          pushScrollbar.value.setScrollTop(
+            pushLogsContainer.value.scrollHeight,
+          );
+        }
+      });
     },
     onError: (error) => {
       ElMessage.error(error);
@@ -372,7 +523,7 @@ const handleRemove = async (row: ImageItem) => {
     await ElMessageBox.confirm(
       `确定删除镜像 "${row.repository}:${row.tag}" 吗? 此操作不可恢复!`,
       "警告",
-      { type: "warning" }
+      { type: "warning" },
     );
     loadingMap.value[row.image_id] = true;
     await removeImageAPI({ name: `${row.repository}:${row.tag}` });

@@ -14,18 +14,33 @@
       <div class="status-content">
         <div class="status-item">
           <span class="status-label">服务状态:</span>
-          <el-tag :type="dockerStatus === 'running' ? 'success' : 'danger'" size="large">
-            {{ dockerStatus || '未知' }}
+          <el-tag
+            :type="dockerStatus === 'running' ? 'success' : 'danger'"
+            size="large"
+          >
+            {{ dockerStatus || "未知" }}
           </el-tag>
         </div>
         <div class="status-actions">
-          <el-button type="success" @click="handleStart" :loading="actionLoading">
+          <el-button
+            type="success"
+            @click="handleStart"
+            :loading="actionLoading"
+          >
             启动
           </el-button>
-          <el-button type="warning" @click="handleStop" :loading="actionLoading">
+          <el-button
+            type="warning"
+            @click="handleStop"
+            :loading="actionLoading"
+          >
             停止
           </el-button>
-          <el-button type="info" @click="handleRestart" :loading="actionLoading">
+          <el-button
+            type="info"
+            @click="handleRestart"
+            :loading="actionLoading"
+          >
             重启
           </el-button>
         </div>
@@ -62,7 +77,9 @@
               </div>
               <div class="info-item">
                 <span class="info-label">总内存</span>
-                <span class="info-value">{{ formatMemory(systemInfo.total_memory) }}</span>
+                <span class="info-value">{{
+                  formatMemory(systemInfo.total_memory)
+                }}</span>
               </div>
               <div class="info-item">
                 <span class="info-label">Docker 根目录</span>
@@ -97,23 +114,35 @@
           <div v-loading="loadingInfo">
             <div class="container-status-grid" v-if="systemInfo">
               <div class="status-card running">
-                <div class="status-icon"><el-icon><VideoPlay /></el-icon></div>
+                <div class="status-icon">
+                  <el-icon><VideoPlay /></el-icon>
+                </div>
                 <div class="status-info">
-                  <div class="status-count">{{ systemInfo.running_containers }}</div>
+                  <div class="status-count">
+                    {{ systemInfo.running_containers }}
+                  </div>
                   <div class="status-text">运行中</div>
                 </div>
               </div>
               <div class="status-card paused">
-                <div class="status-icon"><el-icon><VideoPause /></el-icon></div>
+                <div class="status-icon">
+                  <el-icon><VideoPause /></el-icon>
+                </div>
                 <div class="status-info">
-                  <div class="status-count">{{ systemInfo.paused_containers }}</div>
+                  <div class="status-count">
+                    {{ systemInfo.paused_containers }}
+                  </div>
                   <div class="status-text">已暂停</div>
                 </div>
               </div>
               <div class="status-card stopped">
-                <div class="status-icon"><el-icon><VideoPause /></el-icon></div>
+                <div class="status-icon">
+                  <el-icon><VideoPause /></el-icon>
+                </div>
                 <div class="status-info">
-                  <div class="status-count">{{ systemInfo.stopped_containers }}</div>
+                  <div class="status-count">
+                    {{ systemInfo.stopped_containers }}
+                  </div>
                   <div class="status-text">已停止</div>
                 </div>
               </div>

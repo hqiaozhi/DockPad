@@ -68,7 +68,11 @@
           <el-input v-model="createForm.name" placeholder="输入网络名称" />
         </el-form-item>
         <el-form-item label="驱动类型">
-          <el-select v-model="createForm.driver" placeholder="选择驱动类型" style="width: 100%">
+          <el-select
+            v-model="createForm.driver"
+            placeholder="选择驱动类型"
+            style="width: 100%"
+          >
             <el-option label="bridge" value="bridge" />
             <el-option label="host" value="host" />
             <el-option label="overlay" value="overlay" />
@@ -76,10 +80,16 @@
           </el-select>
         </el-form-item>
         <el-form-item label="子网">
-          <el-input v-model="createForm.subnet" placeholder="例如: 172.20.0.0/16" />
+          <el-input
+            v-model="createForm.subnet"
+            placeholder="例如: 172.20.0.0/16"
+          />
         </el-form-item>
         <el-form-item label="网关">
-          <el-input v-model="createForm.gateway" placeholder="例如: 172.20.0.1" />
+          <el-input
+            v-model="createForm.gateway"
+            placeholder="例如: 172.20.0.1"
+          />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -157,7 +167,7 @@ const handleRemove = async (row: NetworkItem) => {
     await ElMessageBox.confirm(
       `确定删除网络 "${row.name}" 吗? 此操作不可恢复!`,
       "警告",
-      { type: "warning" }
+      { type: "warning" },
     );
     loadingMap.value[row.id] = true;
     await removeNetworkAPI({ id: row.id });

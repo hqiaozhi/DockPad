@@ -38,7 +38,12 @@
         style="width: 100%; margin-top: 20px"
       >
         <el-table-column prop="name" label="容器名称" min-width="150" />
-        <el-table-column prop="image" label="镜像" min-width="200" show-overflow-tooltip />
+        <el-table-column
+          prop="image"
+          label="镜像"
+          min-width="200"
+          show-overflow-tooltip
+        />
         <el-table-column prop="status" label="状态" width="120">
           <template #default="{ row }">
             <el-tag :type="getStatusType(row.status)" size="small">
@@ -46,15 +51,21 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="ports" label="端口映射" min-width="150" show-overflow-tooltip />
-        <el-table-column prop="command" label="命令" min-width="200" show-overflow-tooltip />
+        <el-table-column
+          prop="ports"
+          label="端口映射"
+          min-width="150"
+          show-overflow-tooltip
+        />
+        <el-table-column
+          prop="command"
+          label="命令"
+          min-width="200"
+          show-overflow-tooltip
+        />
         <el-table-column label="操作" width="380" fixed="right">
           <template #default="{ row }">
-            <el-button
-              type="info"
-              size="small"
-              @click="handleInfo(row)"
-            >
+            <el-button type="info" size="small" @click="handleInfo(row)">
               详情
             </el-button>
             <el-button
@@ -91,11 +102,7 @@
             >
               重启
             </el-button>
-            <el-button
-              type="primary"
-              size="small"
-              @click="handleLogs(row)"
-            >
+            <el-button type="primary" size="small" @click="handleLogs(row)">
               日志
             </el-button>
             <el-button
@@ -136,25 +143,54 @@
               </el-select>
             </el-form-item>
             <el-form-item label="容器名称">
-              <el-input v-model="createForm.name" placeholder="可选，不填则自动生成" />
+              <el-input
+                v-model="createForm.name"
+                placeholder="可选，不填则自动生成"
+              />
             </el-form-item>
             <el-form-item label="启动命令">
-              <el-input v-model="commandInput" placeholder="例如: nginx -g 'daemon off;'" />
+              <el-input
+                v-model="commandInput"
+                placeholder="例如: nginx -g 'daemon off;'"
+              />
               <span class="form-tip">多个命令用空格分隔</span>
             </el-form-item>
             <el-form-item label="工作目录">
-              <el-input v-model="createForm.work_dir" placeholder="例如: /app" />
+              <el-input
+                v-model="createForm.work_dir"
+                placeholder="例如: /app"
+              />
             </el-form-item>
           </el-form>
         </el-tab-pane>
 
         <el-tab-pane label="端口映射" name="ports">
           <div class="port-mappings">
-            <div v-for="(port, index) in createForm.ports" :key="index" class="port-row">
-              <el-input v-model="port.host_ip" placeholder="主机IP" style="width: 120px" />
-              <el-input-number v-model="port.host_port" :min="1" :max="65535" placeholder="主机端口" style="width: 120px" />
+            <div
+              v-for="(port, index) in createForm.ports"
+              :key="index"
+              class="port-row"
+            >
+              <el-input
+                v-model="port.host_ip"
+                placeholder="主机IP"
+                style="width: 120px"
+              />
+              <el-input-number
+                v-model="port.host_port"
+                :min="1"
+                :max="65535"
+                placeholder="主机端口"
+                style="width: 120px"
+              />
               <span class="port-separator">:</span>
-              <el-input-number v-model="port.container_port" :min="1" :max="65535" placeholder="容器端口" style="width: 120px" />
+              <el-input-number
+                v-model="port.container_port"
+                :min="1"
+                :max="65535"
+                placeholder="容器端口"
+                style="width: 120px"
+              />
               <el-select v-model="port.protocol" style="width: 80px">
                 <el-option label="TCP" value="tcp" />
                 <el-option label="UDP" value="udp" />
@@ -170,10 +206,22 @@
 
         <el-tab-pane label="环境变量" name="env">
           <div class="env-list">
-            <div v-for="(env, index) in createForm.env" :key="index" class="env-row">
-              <el-input v-model="env.key" placeholder="变量名" style="width: 200px" />
+            <div
+              v-for="(env, index) in createForm.env"
+              :key="index"
+              class="env-row"
+            >
+              <el-input
+                v-model="env.key"
+                placeholder="变量名"
+                style="width: 200px"
+              />
               <span class="env-separator">=</span>
-              <el-input v-model="env.value" placeholder="变量值" style="flex: 1" />
+              <el-input
+                v-model="env.value"
+                placeholder="变量值"
+                style="flex: 1"
+              />
               <el-button @click="removeEnv(index)" :icon="Delete" circle />
             </div>
             <el-button @click="addEnv" type="primary" plain>
@@ -185,10 +233,22 @@
 
         <el-tab-pane label="存储挂载" name="volumes">
           <div class="volume-list">
-            <div v-for="(mount, index) in createForm.mounts" :key="index" class="volume-row">
-              <el-input v-model="mount.source" placeholder="主机路径或卷名" style="flex: 1" />
+            <div
+              v-for="(mount, index) in createForm.mounts"
+              :key="index"
+              class="volume-row"
+            >
+              <el-input
+                v-model="mount.source"
+                placeholder="主机路径或卷名"
+                style="flex: 1"
+              />
               <span class="volume-separator">:</span>
-              <el-input v-model="mount.destination" placeholder="容器内挂载点" style="flex: 1" />
+              <el-input
+                v-model="mount.destination"
+                placeholder="容器内挂载点"
+                style="flex: 1"
+              />
               <el-select v-model="mount.mode" style="width: 80px">
                 <el-option label="读写" value="rw" />
                 <el-option label="只读" value="ro" />
@@ -217,19 +277,34 @@
               </el-select>
             </el-form-item>
             <el-form-item label="自定义网络" v-if="networkMode === 'custom'">
-              <el-select v-model="createForm.networks" multiple placeholder="选择网络" style="width: 100%">
+              <el-select
+                v-model="createForm.networks"
+                multiple
+                placeholder="选择网络"
+                style="width: 100%"
+              >
                 <el-option label="bridge" value="bridge" />
                 <el-option label="host" value="host" />
               </el-select>
             </el-form-item>
             <el-form-item label="DNS服务器">
-              <el-input v-model="dnsServersInput" placeholder="DNS服务器，多个用逗号分隔" />
+              <el-input
+                v-model="dnsServersInput"
+                placeholder="DNS服务器，多个用逗号分隔"
+              />
             </el-form-item>
             <el-form-item label="DNS搜索域">
-              <el-input v-model="dnsSearchInput" placeholder="例如: example.com" />
+              <el-input
+                v-model="dnsSearchInput"
+                placeholder="例如: example.com"
+              />
             </el-form-item>
             <el-form-item label="额外hosts">
-              <div v-for="(host, index) in extraHosts" :key="index" class="host-row">
+              <div
+                v-for="(host, index) in extraHosts"
+                :key="index"
+                class="host-row"
+              >
                 <el-input v-model="host.value" placeholder="host:IP" />
                 <el-button @click="removeHost(index)" :icon="Delete" circle />
               </div>
@@ -244,23 +319,51 @@
         <el-tab-pane label="资源限制" name="resources">
           <el-form :model="createForm" label-width="120px">
             <el-form-item label="内存限制">
-              <el-input-number v-model="memoryMB" :min="0" :step="128" placeholder="MB" />
+              <el-input-number
+                v-model="memoryMB"
+                :min="0"
+                :step="128"
+                placeholder="MB"
+              />
               <span class="form-tip">0 表示不限制</span>
             </el-form-item>
             <el-form-item label="内存+Swap">
-              <el-input-number v-model="memorySwapMB" :min="0" :step="128" placeholder="MB" />
+              <el-input-number
+                v-model="memorySwapMB"
+                :min="0"
+                :step="128"
+                placeholder="MB"
+              />
             </el-form-item>
             <el-form-item label="CPU核心数">
-              <el-input-number v-model="createForm.cpu_count" :min="0" :max="16" placeholder="核心数" />
+              <el-input-number
+                v-model="createForm.cpu_count"
+                :min="0"
+                :max="16"
+                placeholder="核心数"
+              />
             </el-form-item>
             <el-form-item label="CPU权重">
-              <el-input-number v-model="createForm.cpu_shares" :min="0" :max="1024" placeholder="权重" />
+              <el-input-number
+                v-model="createForm.cpu_shares"
+                :min="0"
+                :max="1024"
+                placeholder="权重"
+              />
             </el-form-item>
             <el-form-item label="CPU配额">
-              <el-input-number v-model="createForm.cpu_quota" :min="0" :step="1000" placeholder="微秒" />
+              <el-input-number
+                v-model="createForm.cpu_quota"
+                :min="0"
+                :step="1000"
+                placeholder="微秒"
+              />
             </el-form-item>
             <el-form-item label="重启策略">
-              <el-select v-model="createForm.restart_policy" style="width: 100%">
+              <el-select
+                v-model="createForm.restart_policy"
+                style="width: 100%"
+              >
                 <el-option label="不自动重启" value="no" />
                 <el-option label="始终重启" value="always" />
                 <el-option label="除非停止" value="unless-stopped" />
@@ -280,7 +383,12 @@
               <el-switch v-model="createForm.readonly_rootfs" />
             </el-form-item>
             <el-form-item label="添加Capabilities">
-              <el-select v-model="createForm.cap_add" multiple placeholder="选择" style="width: 100%">
+              <el-select
+                v-model="createForm.cap_add"
+                multiple
+                placeholder="选择"
+                style="width: 100%"
+              >
                 <el-option label="SYS_ADMIN" value="SYS_ADMIN" />
                 <el-option label="NET_ADMIN" value="NET_ADMIN" />
                 <el-option label="SYS_MODULE" value="SYS_MODULE" />
@@ -289,20 +397,33 @@
               </el-select>
             </el-form-item>
             <el-form-item label="删除Capabilities">
-              <el-select v-model="createForm.cap_drop" multiple placeholder="选择" style="width: 100%">
+              <el-select
+                v-model="createForm.cap_drop"
+                multiple
+                placeholder="选择"
+                style="width: 100%"
+              >
                 <el-option label="ALL" value="ALL" />
                 <el-option label="NET_ADMIN" value="NET_ADMIN" />
                 <el-option label="SYS_ADMIN" value="SYS_ADMIN" />
               </el-select>
             </el-form-item>
             <el-form-item label="补充组">
-              <el-select v-model="createForm.group_add" multiple placeholder="选择" style="width: 100%">
+              <el-select
+                v-model="createForm.group_add"
+                multiple
+                placeholder="选择"
+                style="width: 100%"
+              >
                 <el-option label="root" value="root" />
                 <el-option label="docker" value="docker" />
               </el-select>
             </el-form-item>
             <el-form-item label="安全选项">
-              <el-input v-model="securityOptInput" placeholder="例如: seccomp=unconfined" />
+              <el-input
+                v-model="securityOptInput"
+                placeholder="例如: seccomp=unconfined"
+              />
             </el-form-item>
             <el-form-item label="IPC模式">
               <el-select v-model="createForm.ipc_mode" style="width: 100%">
@@ -328,14 +449,22 @@
 
       <template #footer>
         <el-button @click="showCreateDialog = false">取消</el-button>
-        <el-button type="primary" @click="handleCreate" :loading="creating">创建</el-button>
+        <el-button type="primary" @click="handleCreate" :loading="creating"
+          >创建</el-button
+        >
       </template>
     </el-dialog>
 
     <el-dialog v-model="showLogsDialog" title="容器日志" width="800px">
       <div class="logs-container">
         <div class="logs-toolbar">
-          <el-input-number v-model="logsTail" :min="10" :max="1000" :step="10" placeholder="日志行数" />
+          <el-input-number
+            v-model="logsTail"
+            :min="10"
+            :max="1000"
+            :step="10"
+            placeholder="日志行数"
+          />
           <el-button @click="loadLogs">刷新</el-button>
         </div>
         <pre class="logs-content">{{ logs }}</pre>
@@ -344,23 +473,44 @@
 
     <el-dialog v-model="showInfoDialog" title="容器详情" width="900px">
       <div v-if="infoData" class="info-content">
-        <pre class="info-json">{{ JSON.stringify(infoData.data, null, 2) }}</pre>
+        <pre class="info-json">{{
+          JSON.stringify(infoData.data, null, 2)
+        }}</pre>
       </div>
     </el-dialog>
 
-    <el-dialog v-model="showTerminalDialog" title="容器终端" width="900px" fullscreen @closed="onTerminalClosed">
+    <el-dialog
+      v-model="showTerminalDialog"
+      title="容器终端"
+      width="900px"
+      fullscreen
+      @closed="onTerminalClosed"
+    >
       <div class="terminal-wrapper">
         <div class="terminal-toolbar">
           <span>容器: {{ terminalContainer }}</span>
-          <el-select v-model="terminalCommand" style="width: 150px" :disabled="terminalConnected">
+          <el-select
+            v-model="terminalCommand"
+            style="width: 150px"
+            :disabled="terminalConnected"
+          >
             <el-option label="/bin/sh" value="/bin/sh" />
             <el-option label="/bin/bash" value="/bin/bash" />
             <el-option label="/bin/ash" value="/bin/ash" />
           </el-select>
-          <el-button type="primary" @click="connectTerminal" :loading="connecting" :disabled="terminalConnected">
-            {{ terminalConnected ? '已连接' : '连接' }}
+          <el-button
+            type="primary"
+            @click="connectTerminal"
+            :loading="connecting"
+            :disabled="terminalConnected"
+          >
+            {{ terminalConnected ? "已连接" : "连接" }}
           </el-button>
-          <el-button type="danger" @click="disconnectTerminal" :disabled="!terminalConnected">
+          <el-button
+            type="danger"
+            @click="disconnectTerminal"
+            :disabled="!terminalConnected"
+          >
             断开
           </el-button>
         </div>
@@ -467,7 +617,7 @@ const filteredContainers = computed(() => {
   return containers.value.filter(
     (c) =>
       c.name.toLowerCase().includes(query) ||
-      c.image.toLowerCase().includes(query)
+      c.image.toLowerCase().includes(query),
   );
 });
 
@@ -508,7 +658,7 @@ const searchImages = async (query: string) => {
       list = list.filter(
         (img) =>
           img.repository.toLowerCase().includes(lowerQuery) ||
-          img.tag.toLowerCase().includes(lowerQuery)
+          img.tag.toLowerCase().includes(lowerQuery),
       );
     }
     images.value = list;
@@ -519,7 +669,12 @@ const searchImages = async (query: string) => {
 };
 
 const addPort = () => {
-  createForm.value.ports?.push({ host_ip: "", host_port: 0, container_port: 0, protocol: "tcp" });
+  createForm.value.ports?.push({
+    host_ip: "",
+    host_port: 0,
+    container_port: 0,
+    protocol: "tcp",
+  });
 };
 
 const removePort = (index: number) => {
@@ -537,7 +692,12 @@ const removeEnv = (index: number) => {
 
 const addMount = () => {
   if (!createForm.value.mounts) createForm.value.mounts = [];
-  createForm.value.mounts.push({ source: "", destination: "", mode: "rw", type: "bind" });
+  createForm.value.mounts.push({
+    source: "",
+    destination: "",
+    mode: "rw",
+    type: "bind",
+  });
 };
 
 const removeMount = (index: number) => {
@@ -559,7 +719,9 @@ const handleCreate = async () => {
   }
 
   if (commandInput.value) {
-    createForm.value.command = commandInput.value.split(" ").filter((c) => c.trim());
+    createForm.value.command = commandInput.value
+      .split(" ")
+      .filter((c) => c.trim());
   }
 
   if (memoryMB.value > 0) {
@@ -570,11 +732,15 @@ const handleCreate = async () => {
   }
 
   if (securityOptInput.value) {
-    createForm.value.security_opt = securityOptInput.value.split(",").map((s) => s.trim());
+    createForm.value.security_opt = securityOptInput.value
+      .split(",")
+      .map((s) => s.trim());
   }
 
   if (extraHosts.value.length > 0) {
-    createForm.value.extra_hosts = extraHosts.value.map((h) => h.value).filter((h) => h);
+    createForm.value.extra_hosts = extraHosts.value
+      .map((h) => h.value)
+      .filter((h) => h);
   }
 
   creating.value = true;
@@ -757,7 +923,9 @@ const connectTerminal = async () => {
 
   connecting.value = true;
   try {
-    const res = await createTerminalAPI({ containerId: terminalContainerId.value });
+    const res = await createTerminalAPI({
+      containerId: terminalContainerId.value,
+    });
     const sessionId = res.sessionId;
     const wsUrl = buildWsUrl(sessionId);
 
@@ -794,7 +962,6 @@ const connectTerminal = async () => {
     terminal.onResize(({ cols, rows }) => {
       wsManager?.send(`\x1b[8;${rows};${cols}t`);
     });
-
   } catch {
     ElMessage.error("创建终端会话失败");
   } finally {

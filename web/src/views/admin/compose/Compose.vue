@@ -44,8 +44,18 @@
         style="width: 100%; margin-top: 20px"
       >
         <el-table-column prop="name" label="项目名称" min-width="150" />
-        <el-table-column prop="work_dir" label="工作目录" min-width="200" show-overflow-tooltip />
-        <el-table-column prop="yaml_path" label="配置文件" min-width="200" show-overflow-tooltip />
+        <el-table-column
+          prop="work_dir"
+          label="工作目录"
+          min-width="200"
+          show-overflow-tooltip
+        />
+        <el-table-column
+          prop="yaml_path"
+          label="配置文件"
+          min-width="200"
+          show-overflow-tooltip
+        />
         <el-table-column prop="status" label="状态" width="120">
           <template #default="{ row }">
             <el-tag :type="getStatusType(row.status)">{{ row.status }}</el-tag>
@@ -78,18 +88,10 @@
             >
               重启
             </el-button>
-            <el-button
-              type="primary"
-              size="small"
-              @click="handleInspect(row)"
-            >
+            <el-button type="primary" size="small" @click="handleInspect(row)">
               详情
             </el-button>
-            <el-button
-              type="primary"
-              size="small"
-              @click="handleLogs(row)"
-            >
+            <el-button type="primary" size="small" @click="handleLogs(row)">
               日志
             </el-button>
             <el-button
@@ -105,7 +107,11 @@
       </el-table>
     </el-card>
 
-    <el-dialog v-model="showCreateDialog" title="创建 Compose 项目" width="600px">
+    <el-dialog
+      v-model="showCreateDialog"
+      title="创建 Compose 项目"
+      width="600px"
+    >
       <el-form :model="createForm" label-width="120px">
         <el-form-item label="项目名称" required>
           <el-input v-model="createForm.name" placeholder="输入项目名称" />
@@ -144,21 +150,37 @@
 
     <el-dialog v-model="showInspectDialog" title="项目详情" width="700px">
       <el-descriptions :column="2" border v-if="inspectData">
-        <el-descriptions-item label="项目名称">{{ inspectData.name }}</el-descriptions-item>
-        <el-descriptions-item label="服务数量">{{ inspectData.service_count }}</el-descriptions-item>
-        <el-descriptions-item label="工作目录" :span="2">{{ inspectData.work_dir }}</el-descriptions-item>
-        <el-descriptions-item label="配置文件" :span="2">{{ inspectData.yaml_path }}</el-descriptions-item>
+        <el-descriptions-item label="项目名称">{{
+          inspectData.name
+        }}</el-descriptions-item>
+        <el-descriptions-item label="服务数量">{{
+          inspectData.service_count
+        }}</el-descriptions-item>
+        <el-descriptions-item label="工作目录" :span="2">{{
+          inspectData.work_dir
+        }}</el-descriptions-item>
+        <el-descriptions-item label="配置文件" :span="2">{{
+          inspectData.yaml_path
+        }}</el-descriptions-item>
       </el-descriptions>
       <el-divider v-if="inspectData && inspectData.config">配置信息</el-divider>
-      <pre v-if="inspectData && inspectData.config" class="config-content">{{ JSON.stringify(inspectData.config, null, 2) }}</pre>
+      <pre v-if="inspectData && inspectData.config" class="config-content">{{
+        JSON.stringify(inspectData.config, null, 2)
+      }}</pre>
     </el-dialog>
 
     <el-dialog v-model="showFileManagerDialog" title="文件管理" width="1000px">
       <div class="file-manager">
         <div class="file-toolbar">
           <el-breadcrumb :separator-icon="ArrowRight">
-            <el-breadcrumb-item :to="{ path: '/' }" @click="navigateToDir('')">根目录</el-breadcrumb-item>
-            <el-breadcrumb-item v-for="(part, index) in breadcrumbPaths" :key="index" @click="navigateToDir(getPathFromIndex(index))">
+            <el-breadcrumb-item :to="{ path: '/' }" @click="navigateToDir('')"
+              >根目录</el-breadcrumb-item
+            >
+            <el-breadcrumb-item
+              v-for="(part, index) in breadcrumbPaths"
+              :key="index"
+              @click="navigateToDir(getPathFromIndex(index))"
+            >
               {{ part }}
             </el-breadcrumb-item>
           </el-breadcrumb>
@@ -177,10 +199,18 @@
           </div>
         </div>
 
-        <el-table :data="fileList" v-loading="fileLoading" stripe style="margin-top: 12px">
+        <el-table
+          :data="fileList"
+          v-loading="fileLoading"
+          stripe
+          style="margin-top: 12px"
+        >
           <el-table-column label="名称" min-width="300">
             <template #default="{ row }">
-              <div class="file-name-cell" @click="row.is_dir && navigateToDir(row.path)">
+              <div
+                class="file-name-cell"
+                @click="row.is_dir && navigateToDir(row.path)"
+              >
                 <el-icon v-if="row.is_dir"><Folder /></el-icon>
                 <el-icon v-else><Document /></el-icon>
                 <span>{{ row.name }}</span>
@@ -200,10 +230,22 @@
           </el-table-column>
           <el-table-column label="操作" width="200" fixed="right">
             <template #default="{ row }">
-              <el-button type="primary" size="small" @click="handleEditFile(row)" v-if="!row.is_dir && row.name.endsWith('.yml') || row.name.endsWith('.yaml')">
+              <el-button
+                type="primary"
+                size="small"
+                @click="handleEditFile(row)"
+                v-if="
+                  (!row.is_dir && row.name.endsWith('.yml')) ||
+                  row.name.endsWith('.yaml')
+                "
+              >
                 编辑
               </el-button>
-              <el-button type="danger" size="small" @click="handleDeleteFile(row)">
+              <el-button
+                type="danger"
+                size="small"
+                @click="handleDeleteFile(row)"
+              >
                 删除
               </el-button>
             </template>
@@ -215,12 +257,20 @@
     <el-dialog v-model="showCreateFileDialog" title="新建文件" width="500px">
       <el-form :model="createFileForm" label-width="100px">
         <el-form-item label="文件名" required>
-          <el-input v-model="createFileForm.file_name" placeholder="例如: docker-compose.yml" />
+          <el-input
+            v-model="createFileForm.file_name"
+            placeholder="例如: docker-compose.yml"
+          />
         </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="showCreateFileDialog = false">取消</el-button>
-        <el-button type="primary" @click="handleCreateFile" :loading="fileCreating">创建</el-button>
+        <el-button
+          type="primary"
+          @click="handleCreateFile"
+          :loading="fileCreating"
+          >创建</el-button
+        >
       </template>
     </el-dialog>
 
@@ -232,7 +282,12 @@
       </el-form>
       <template #footer>
         <el-button @click="showCreateDirDialog = false">取消</el-button>
-        <el-button type="primary" @click="handleCreateDir" :loading="dirCreating">创建</el-button>
+        <el-button
+          type="primary"
+          @click="handleCreateDir"
+          :loading="dirCreating"
+          >创建</el-button
+        >
       </template>
     </el-dialog>
 
@@ -247,7 +302,9 @@
       </div>
       <template #footer>
         <el-button @click="showEditorDialog = false">取消</el-button>
-        <el-button type="primary" @click="handleSaveFile" :loading="savingFile">保存</el-button>
+        <el-button type="primary" @click="handleSaveFile" :loading="savingFile"
+          >保存</el-button
+        >
       </template>
     </el-dialog>
   </div>
@@ -256,7 +313,16 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { Plus, Search, Refresh, Folder, Document, FolderAdd, DocumentAdd, ArrowRight } from "@element-plus/icons-vue";
+import {
+  Plus,
+  Search,
+  Refresh,
+  Folder,
+  Document,
+  FolderAdd,
+  DocumentAdd,
+  ArrowRight,
+} from "@element-plus/icons-vue";
 import type { ProjectInfo, InspectProjectRes, FileInfo } from "@/types/compose";
 import {
   getComposeProjectsAPI,
@@ -310,7 +376,7 @@ const savingFile = ref(false);
 
 const breadcrumbPaths = computed(() => {
   if (!currentDir.value) return [];
-  return currentDir.value.split("/").filter(p => p);
+  return currentDir.value.split("/").filter((p) => p);
 });
 
 const getPathFromIndex = (index: number) => {
@@ -326,7 +392,8 @@ const filteredProjects = computed(() => {
 const getStatusType = (status: string) => {
   const s = status.toLowerCase();
   if (s.includes("running") || s.includes("up")) return "success";
-  if (s.includes("stopped") || s.includes("down") || s.includes("exited")) return "danger";
+  if (s.includes("stopped") || s.includes("down") || s.includes("exited"))
+    return "danger";
   if (s.includes("restarting") || s.includes("paused")) return "warning";
   return "info";
 };
@@ -370,7 +437,10 @@ const handleUp = async (project: ProjectInfo) => {
   try {
     await ElMessageBox.confirm(`确定启动项目 "${project.name}" 吗?`, "提示");
     loadingMap.value[project.name] = true;
-    await upComposeProjectAPI({ name: project.name, yaml_path: project.yaml_path });
+    await upComposeProjectAPI({
+      name: project.name,
+      yaml_path: project.yaml_path,
+    });
     ElMessage.success("项目正在启动");
     await loadProjects();
   } catch {
@@ -383,7 +453,10 @@ const handleDown = async (project: ProjectInfo) => {
   try {
     await ElMessageBox.confirm(`确定停止项目 "${project.name}" 吗?`, "提示");
     loadingMap.value[project.name] = true;
-    await downComposeProjectAPI({ name: project.name, yaml_path: project.yaml_path });
+    await downComposeProjectAPI({
+      name: project.name,
+      yaml_path: project.yaml_path,
+    });
     ElMessage.success("项目已停止");
     await loadProjects();
   } catch {
@@ -396,7 +469,10 @@ const handleRestart = async (project: ProjectInfo) => {
   try {
     await ElMessageBox.confirm(`确定重启项目 "${project.name}" 吗?`, "提示");
     loadingMap.value[project.name] = true;
-    await restartComposeProjectAPI({ name: project.name, yaml_path: project.yaml_path });
+    await restartComposeProjectAPI({
+      name: project.name,
+      yaml_path: project.yaml_path,
+    });
     ElMessage.success("项目正在重启");
     await loadProjects();
   } catch {
@@ -410,10 +486,13 @@ const handleRemove = async (project: ProjectInfo) => {
     await ElMessageBox.confirm(
       `确定删除项目 "${project.name}" 吗? 这将停止并删除所有相关容器!`,
       "警告",
-      { type: "warning" }
+      { type: "warning" },
     );
     loadingMap.value[project.name] = true;
-    await removeComposeProjectAPI({ name: project.name, yaml_path: project.yaml_path });
+    await removeComposeProjectAPI({
+      name: project.name,
+      yaml_path: project.yaml_path,
+    });
     ElMessage.success("项目已删除");
     await loadProjects();
   } catch {
@@ -427,7 +506,10 @@ const handleLogs = async (project: ProjectInfo) => {
   logs.value = "加载中...";
   showLogsDialog.value = true;
   try {
-    const res = await getComposeProjectLogsAPI({ name: project.name, tail: 100 });
+    const res = await getComposeProjectLogsAPI({
+      name: project.name,
+      tail: 100,
+    });
     logs.value = res.logs || "无日志内容";
   } catch {
     logs.value = "加载日志失败";
@@ -436,7 +518,10 @@ const handleLogs = async (project: ProjectInfo) => {
 
 const handleInspect = async (project: ProjectInfo) => {
   try {
-    const res = await inspectComposeProjectAPI({ name: project.name, yaml_path: project.yaml_path });
+    const res = await inspectComposeProjectAPI({
+      name: project.name,
+      yaml_path: project.yaml_path,
+    });
     inspectData.value = res;
     showInspectDialog.value = true;
   } catch {
@@ -540,13 +625,12 @@ const handleDeleteFile = async (file: FileInfo) => {
     await ElMessageBox.confirm(
       `确定删除 ${file.is_dir ? "目录" : "文件"} "${file.name}" 吗?`,
       "警告",
-      { type: "warning" }
+      { type: "warning" },
     );
     await deleteFileAPI({ file_path: file.path });
     ElMessage.success("删除成功");
     await loadFiles();
-  } catch {
-  }
+  } catch {}
 };
 
 const formatSize = (bytes: number) => {
