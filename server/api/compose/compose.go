@@ -14,6 +14,9 @@ type IComposeV1 interface {
 	GetProjects(ctx context.Context, req *v1.GetProjectsReq) (res *v1.GetProjectsRes, err error)
 	CreateProject(ctx context.Context, req *v1.CreateProjectReq) (res *v1.CreateProjectRes, err error)
 	UpProject(ctx context.Context, req *v1.UpProjectReq) (res *v1.UpProjectRes, err error)
+	StartProject(ctx context.Context, req *v1.StartProjectReq) (res *v1.StartProjectRes, err error)
+	StopProject(ctx context.Context, req *v1.StopProjectReq) (res *v1.StopProjectRes, err error)
+	RecreateProject(ctx context.Context, req *v1.RecreateProjectReq) (res *v1.RecreateProjectRes, err error)
 	DownProject(ctx context.Context, req *v1.DownProjectReq) (res *v1.DownProjectRes, err error)
 	RestartProject(ctx context.Context, req *v1.RestartProjectReq) (res *v1.RestartProjectRes, err error)
 	RemoveProject(ctx context.Context, req *v1.RemoveProjectReq) (res *v1.RemoveProjectRes, err error)
@@ -26,4 +29,5 @@ type IComposeV1 interface {
 	UpdateFile(ctx context.Context, req *v1.UpdateFileReq) (res *v1.UpdateFileRes, err error)
 	DeleteFile(ctx context.Context, req *v1.DeleteFileReq) (res *v1.DeleteFileRes, err error)
 	ValidateYaml(ctx context.Context, req *v1.ValidateYamlReq) (res *v1.ValidateYamlRes, err error)
+	ValidateYamlContent(ctx context.Context, req *v1.ValidateYamlContentReq) (res *v1.ValidateYamlContentRes, err error)
 }

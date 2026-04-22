@@ -27,6 +27,18 @@ func (c *Compose) UpProject(ctx context.Context, yamlPath string) error {
 	return c.SVC.ComposeService.UpProject(ctx, yamlPath)
 }
 
+func (c *Compose) StartProject(ctx context.Context, name string, yamlPath string) error {
+	return c.SVC.ComposeService.StartProject(ctx, name, yamlPath)
+}
+
+func (c *Compose) StopProject(ctx context.Context, name string, yamlPath string) error {
+	return c.SVC.ComposeService.StopProject(ctx, name, yamlPath)
+}
+
+func (c *Compose) RecreateProject(ctx context.Context, yamlPath string) error {
+	return c.SVC.ComposeService.RecreateProject(ctx, yamlPath)
+}
+
 func (c *Compose) DownProject(ctx context.Context, name string, yamlPath string) error {
 	return c.SVC.ComposeService.DownProject(ctx, name, yamlPath)
 }
@@ -73,6 +85,10 @@ func (c *Compose) DeleteFile(ctx context.Context, req compose.DeleteFileReq) err
 
 func (c *Compose) ValidateYaml(ctx context.Context, yamlPath string) (*compose.ValidateYamlRes, error) {
 	return c.SVC.ComposeService.ValidateYaml(ctx, yamlPath)
+}
+
+func (c *Compose) ValidateYamlContent(ctx context.Context, yamlContent string) (*compose.ValidateYamlRes, error) {
+	return c.SVC.ComposeService.ValidateYamlContent(ctx, yamlContent)
 }
 
 type ProjectInfo = compose.ProjectInfo

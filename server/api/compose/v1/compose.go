@@ -22,9 +22,8 @@ type ProjectInfo struct {
 
 type CreateProjectReq struct {
 	g.Meta  `path:"compose/projects" method:"POST" tags:"Compose" summary:"创建Compose项目（创建yaml文件并可选启动）"`
-	Name    string `json:"name" v:"required" dc:"项目名称"`
 	DirPath string `json:"dir_path" dc:"项目目录路径"`
-	Content string `json:"content" dc:"yaml文件内容（可选，默认为基础配置）"`
+	Content string `json:"content" v:"required" dc:"yaml文件内容"`
 	Start   bool   `json:"start" dc:"是否立即启动"`
 }
 
@@ -41,6 +40,30 @@ type UpProjectReq struct {
 }
 
 type UpProjectRes struct{}
+
+type StartProjectReq struct {
+	g.Meta   `path:"compose/projects/:name/start" method:"POST" tags:"Compose" summary:"启动已存在的Compose项目"`
+	Name     string `json:"name" dc:"项目名称"`
+	YamlPath string `json:"yaml_path" v:"required" dc:"docker-compose.yml文件路径"`
+}
+
+type StartProjectRes struct{}
+
+type StopProjectReq struct {
+	g.Meta   `path:"compose/projects/:name/stop" method:"POST" tags:"Compose" summary:"停止运行中的Compose项目"`
+	Name     string `json:"name" dc:"项目名称"`
+	YamlPath string `json:"yaml_path" dc:"docker-compose.yml文件路径（可选）"`
+}
+
+type StopProjectRes struct{}
+
+type RecreateProjectReq struct {
+	g.Meta   `path:"compose/projects/:name/recreate" method:"POST" tags:"Compose" summary:"重建Compose项目"`
+	Name     string `json:"name" dc:"项目名称"`
+	YamlPath string `json:"yaml_path" v:"required" dc:"docker-compose.yml文件路径"`
+}
+
+type RecreateProjectRes struct{}
 
 type DownProjectReq struct {
 	g.Meta   `path:"compose/projects/:name/down" method:"POST" tags:"Compose" summary:"停止Compose项目"`
@@ -165,6 +188,13 @@ type ValidateYamlReq struct {
 	g.Meta   `path:"compose/validate" method:"POST" tags:"Compose" summary:"验证yaml配置"`
 	YamlPath string `json:"yaml_path" v:"required" dc:"yaml文件路径"`
 }
+
+type ValidateYamlContentReq struct {
+	g.Meta      `path:"compose/validate-content" method:"POST" tags:"Compose" summary:"验证yaml内容"`
+	YamlContent string `json:"yaml_content" v:"required" dc:"yaml内容"`
+}
+
+type ValidateYamlContentRes = ValidateYamlRes
 
 type ValidateYamlRes struct {
 	Valid    bool     `json:"valid" dc:"是否有效"`

@@ -16,6 +16,9 @@ type IComposeService interface {
 	GetProjects(ctx context.Context) ([]ProjectInfo, error)
 	CreateProject(ctx context.Context, req CreateProjectReq) (*CreateProjectRes, error)
 	UpProject(ctx context.Context, yamlPath string) error
+	StartProject(ctx context.Context, name string, yamlPath string) error
+	StopProject(ctx context.Context, name string, yamlPath string) error
+	RecreateProject(ctx context.Context, yamlPath string) error
 	DownProject(ctx context.Context, name string, yamlPath string) error
 	RestartProject(ctx context.Context, name string, yamlPath string) error
 	RemoveProject(ctx context.Context, name string, yamlPath string) error
@@ -29,6 +32,7 @@ type IComposeService interface {
 	UpdateFile(ctx context.Context, req UpdateFileReq) error
 	DeleteFile(ctx context.Context, req DeleteFileReq) error
 	ValidateYaml(ctx context.Context, yamlPath string) (*ValidateYamlRes, error)
+	ValidateYamlContent(ctx context.Context, yamlContent string) (*ValidateYamlRes, error)
 }
 
 type ComposeService struct {
@@ -55,7 +59,7 @@ func expandHomeDir(path string) string {
 	return path
 }
 
-func New(ctx context.Context, defaultDir string) IComposeService {
+func New(ctx context.Context, defaultDir string) *ComposeService {
 	if defaultDir == "" {
 		homeDir, err := os.UserHomeDir()
 		if err != nil {

@@ -26,14 +26,11 @@ func NewService(ctx context.Context) *Service {
 	SVC.Jwt = jwt.New(ctx)
 	SVC.DockerService = docker.New(ctx)
 
-	defaultDir := os.Getenv("DOCKPAD_COMPOSE_DIR")
-	if defaultDir == "" {
-		homeDir, err := os.UserHomeDir()
-		if err != nil {
-			homeDir = "."
-		}
-		defaultDir = filepath.Join(homeDir, ".dockpad", "compose")
+	homeDir, err := os.UserHomeDir()
+	if err != nil {
+		homeDir = "."
 	}
+	defaultDir := filepath.Join(homeDir, ".dockpad", "compose")
 	SVC.ComposeService = compose.New(ctx, defaultDir)
 
 	return SVC

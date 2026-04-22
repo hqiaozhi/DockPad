@@ -9,7 +9,6 @@ import (
 
 func (c *ControllerV1) CreateProject(ctx context.Context, req *composev1.CreateProjectReq) (res *composev1.CreateProjectRes, err error) {
 	result, err := c.logic.CreateProject(ctx, compose.CreateProjectReq{
-		Name:    req.Name,
 		DirPath: req.DirPath,
 		Content: req.Content,
 		Start:   req.Start,

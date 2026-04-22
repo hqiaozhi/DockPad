@@ -35,9 +35,9 @@ func (s *DockerService) GetSystemInfo(ctx context.Context) (SystemInfoRes, error
 		PausedContainers:  info.Info.ContainersPaused,
 		StoppedContainers: info.Info.ContainersStopped,
 		Images:            info.Info.Images,
-		Volumes:           len(usage.Volumes.Items),
+		Volumes:           int(usage.Volumes.TotalCount),
 		Networks:          len(networks.Items),
-		BuildCache:        len(usage.BuildCache.Items),
+		BuildCache:        int(usage.BuildCache.TotalCount),
 	}, nil
 }
 
@@ -49,11 +49,11 @@ func (s *DockerService) GetDiskUsage(ctx context.Context) (DiskUsageRes, error) 
 	}
 
 	return DiskUsageRes{
-		LayersSize: usage.Containers.TotalCount,
-		Containers: len(usage.Containers.Items),
-		Images:     len(usage.Images.Items),
-		Volumes:    len(usage.Volumes.Items),
-		BuildCache: len(usage.BuildCache.Items),
+		LayersSize: usage.Containers.TotalSize,
+		Containers: int(usage.Containers.TotalCount),
+		Images:     int(usage.Images.TotalCount),
+		Volumes:    int(usage.Volumes.TotalCount),
+		BuildCache: int(usage.BuildCache.TotalCount),
 	}, nil
 }
 

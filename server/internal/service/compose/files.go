@@ -10,6 +10,8 @@ import (
 func (c *ComposeService) ListFiles(ctx context.Context, dirPath string) ([]FileInfo, error) {
 	if dirPath == "" {
 		dirPath = c.DefaultDir
+	} else if !filepath.IsAbs(dirPath) {
+		dirPath = filepath.Join(c.DefaultDir, dirPath)
 	}
 
 	if !c.isPathSafe(dirPath) {
@@ -36,9 +38,11 @@ func (c *ComposeService) ListFiles(ctx context.Context, dirPath string) ([]FileI
 			continue
 		}
 
+		fullPath := filepath.Join(dirPath, entry.Name())
+		relPath, _ := filepath.Rel(c.DefaultDir, fullPath)
 		files = append(files, FileInfo{
 			Name:    entry.Name(),
-			Path:    filepath.Join(dirPath, entry.Name()),
+			Path:    relPath,
 			IsDir:   entry.IsDir(),
 			Size:    info.Size(),
 			ModTime: info.ModTime().Unix(),
@@ -49,6 +53,10 @@ func (c *ComposeService) ListFiles(ctx context.Context, dirPath string) ([]FileI
 }
 
 func (c *ComposeService) ReadFile(ctx context.Context, filePath string) (string, error) {
+	if !filepath.IsAbs(filePath) {
+		filePath = filepath.Join(c.DefaultDir, filePath)
+	}
+
 	if !c.isPathSafe(filePath) {
 		return "", ErrPathNotAllowed
 	}
@@ -72,6 +80,8 @@ func (c *ComposeService) CreateFile(ctx context.Context, req CreateFileReq) erro
 	dirPath := req.DirPath
 	if dirPath == "" {
 		dirPath = c.DefaultDir
+	} else if !filepath.IsAbs(dirPath) {
+		dirPath = filepath.Join(c.DefaultDir, dirPath)
 	}
 
 	if !c.isPathSafe(dirPath) {
@@ -99,11 +109,16 @@ func (c *ComposeService) CreateFile(ctx context.Context, req CreateFileReq) erro
 }
 
 func (c *ComposeService) UpdateFile(ctx context.Context, req UpdateFileReq) error {
-	if !c.isPathSafe(req.FilePath) {
+	filePath := req.FilePath
+	if !filepath.IsAbs(filePath) {
+		filePath = filepath.Join(c.DefaultDir, filePath)
+	}
+
+	if !c.isPathSafe(filePath) {
 		return ErrPathNotAllowed
 	}
 
-	absPath, err := filepath.Abs(req.FilePath)
+	absPath, err := filepath.Abs(filePath)
 	if err != nil {
 		return err
 	}
@@ -111,15 +126,20 @@ func (c *ComposeService) UpdateFile(ctx context.Context, req UpdateFileReq) erro
 		return ErrPathNotAllowed
 	}
 
-	return os.WriteFile(req.FilePath, []byte(req.Content), 0644)
+	return os.WriteFile(filePath, []byte(req.Content), 0644)
 }
 
 func (c *ComposeService) DeleteFile(ctx context.Context, req DeleteFileReq) error {
-	if !c.isPathSafe(req.FilePath) {
+	filePath := req.FilePath
+	if !filepath.IsAbs(filePath) {
+		filePath = filepath.Join(c.DefaultDir, filePath)
+	}
+
+	if !c.isPathSafe(filePath) {
 		return ErrPathNotAllowed
 	}
 
-	absPath, err := filepath.Abs(req.FilePath)
+	absPath, err := filepath.Abs(filePath)
 	if err != nil {
 		return err
 	}
@@ -127,15 +147,15 @@ func (c *ComposeService) DeleteFile(ctx context.Context, req DeleteFileReq) erro
 		return ErrPathNotAllowed
 	}
 
-	info, err := os.Stat(req.FilePath)
+	info, err := os.Stat(filePath)
 	if err != nil {
 		return err
 	}
 
 	if info.IsDir() {
-		return os.RemoveAll(req.FilePath)
+		return os.RemoveAll(filePath)
 	}
-	return os.Remove(req.FilePath)
+	return os.Remove(filePath)
 }
 
 func (c *ComposeService) isPathSafe(path string) bool {
