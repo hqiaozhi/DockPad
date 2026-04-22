@@ -46,6 +46,18 @@ func (i *Images) PullImage(ctx context.Context, image string) error {
 	return i.SVC.DockerService.PullImage(ctx, image)
 }
 
+func (i *Images) PullImageWithProgress(ctx context.Context, image string) error {
+	return i.SVC.DockerService.PullImageWithProgress(ctx, image)
+}
+
+func (i *Images) GetPullProgress(image string) *docker.PullTask {
+	return i.SVC.DockerService.GetPullProgress(image)
+}
+
+func (i *Images) CancelPull(image string) bool {
+	return i.SVC.DockerService.CancelPull(image)
+}
+
 func (i *Images) PushImage(ctx context.Context, image string) error {
 	return i.SVC.DockerService.PushImage(ctx, image)
 }

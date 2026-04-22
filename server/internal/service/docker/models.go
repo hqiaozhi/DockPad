@@ -86,10 +86,17 @@ type SearchImageRes struct {
 
 // PushProgressRes 推送进度响应
 type PushProgressRes struct {
-	ID       string `json:"id"`
-	Status   string `json:"status"`
-	Progress string `json:"progress"`
-	Error    string `json:"error,omitempty"`
+	ID              string `json:"id"`
+	Status          string `json:"status"`
+	Progress        string `json:"progress"`
+	ProgressDetail  ProgressDetail `json:"progressDetail"`
+	Error           string `json:"error,omitempty"`
+}
+
+// ProgressDetail 进度详情
+type ProgressDetail struct {
+	Current int64 `json:"current"`
+	Total   int64 `json:"total"`
 }
 
 // RegistryMirror 镜像仓库配置

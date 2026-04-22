@@ -43,6 +43,47 @@ type PullImageReq struct {
 
 type PullImageRes struct{}
 
+type StartPullReq struct {
+	g.Meta `path:"images/pull-start" method:"POST" tags:"Images" summary:"开始拉取镜像(带进度)"`
+	Image  string `json:"image" v:"required" dc:"镜像名称"`
+}
+
+type StartPullRes struct{}
+
+type GetPullProgressReq struct {
+	g.Meta `path:"images/pull-progress" method:"GET" tags:"Images" summary:"获取拉取进度"`
+	Image  string `json:"image" v:"required" dc:"镜像名称"`
+}
+
+type GetPullProgressRes struct {
+	Status   string             `json:"status"`
+	Error    string             `json:"error,omitempty"`
+	Done     bool               `json:"done"`
+	Progress []PullProgressItem `json:"progress"`
+}
+
+type PullProgressItem struct {
+	ID             string         `json:"id"`
+	Status         string         `json:"status"`
+	Progress       string         `json:"progress"`
+	ProgressDetail ProgressDetail `json:"progressDetail"`
+	Error          string         `json:"error,omitempty"`
+}
+
+type ProgressDetail struct {
+	Current int64 `json:"current"`
+	Total   int64 `json:"total"`
+}
+
+type CancelPullReq struct {
+	g.Meta `path:"images/pull-cancel" method:"POST" tags:"Images" summary:"取消拉取"`
+	Image  string `json:"image" v:"required" dc:"镜像名称"`
+}
+
+type CancelPullRes struct {
+	Success bool `json:"success"`
+}
+
 type PushImageReq struct {
 	g.Meta `path:"images/push" method:"POST" tags:"Images" summary:"推送镜像"`
 	Image  string `json:"image" v:"required" dc:"镜像名称"`
@@ -79,10 +120,11 @@ type CancelPushRes struct {
 }
 
 type PushProgressItem struct {
-	ID       string `json:"id"`
-	Status   string `json:"status"`
-	Progress string `json:"progress"`
-	Error    string `json:"error,omitempty"`
+	ID             string         `json:"id"`
+	Status         string         `json:"status"`
+	Progress       string         `json:"progress"`
+	ProgressDetail ProgressDetail `json:"progressDetail"`
+	Error          string         `json:"error,omitempty"`
 }
 
 type TagImageReq struct {

@@ -28,6 +28,9 @@ type IDockerService interface {
 	// 本地镜像管理
 	ListImages(ctx context.Context) ([]ImagesRes, error)
 	PullImage(ctx context.Context, image string) error
+	PullImageWithProgress(ctx context.Context, image string) error
+	GetPullProgress(imageName string) *PullTask
+	CancelPull(imageName string) bool
 	PushImage(ctx context.Context, image string) error
 	PushImageWithProgress(ctx context.Context, image string) error
 	GetPushProgress(imageName string) *PushTask
