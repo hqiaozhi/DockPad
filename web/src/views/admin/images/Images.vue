@@ -52,7 +52,7 @@
         </el-table-column>
         <el-table-column prop="size" label="大小" width="100" />
         <el-table-column prop="created" label="创建时间" width="180" />
-        <el-table-column label="操作" width="280" fixed="right">
+        <el-table-column label="操作" width="340" fixed="right">
           <template #default="{ row }">
             <el-button
               type="info"
@@ -67,6 +67,13 @@
               @click="handleTag(row)"
             >
               打标签
+            </el-button>
+            <el-button
+              type="success"
+              size="small"
+              @click="handlePush(row)"
+            >
+              推送
             </el-button>
             <el-button
               type="danger"
@@ -157,19 +164,49 @@
         </el-table>
       </div>
     </el-dialog>
+
+    <el-dialog v-model="showPushDialog" title="推送镜像" width="600px">
+      <el-form :model="pushForm" label-width="100px">
+        <el-form-item label="镜像名称" required>
+          <el-input
+            v-model="pushForm.image"
+            placeholder="例如: myregistry.com/myimage:v1"
+            :disabled="pushing"
+          />
+        </el-form-item>
+      </el-form>
+      <el-scrollbar height="200px" v-if="pushLogs.length > 0" style="margin-top: 12px">
+        <div class="push-logs">
+          <div v-for="(log, index) in pushLogs" :key="index" class="push-log-item">
+            {{ log }}
+          </div>
+        </div>
+      </el-scrollbar>
+      <template #footer>
+        <el-button @click="handleClosePush" :disabled="!pushing">关闭</el-button>
+        <el-button type="danger" @click="handleCancelPush" v-if="pushing" :loading="cancelling">
+          取消推送
+        </el-button>
+        <el-button type="primary" @click="handlePushSubmit" v-else :loading="pushing">
+          推送
+        </el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { Download, Search, Refresh } from "@element-plus/icons-vue";
+import { Download, Search, Refresh, Upload } from "@element-plus/icons-vue";
 import {
   getImagesAPI,
   getImageAPI,
   pullImageAPI,
   removeImageAPI,
   tagImageAPI,
+  pushImageWithProgress,
+  cancelPushAPI,
   searchImagesAPI,
 } from "@/api/images";
 import type { ImageItem, ImageSearchItem } from "@/types/image";
@@ -194,6 +231,12 @@ const showSearchDialog = ref(false);
 const searchRepo = ref("");
 const searching = ref(false);
 const searchResults = ref<ImageSearchItem[]>([]);
+
+const showPushDialog = ref(false);
+const pushing = ref(false);
+const cancelling = ref(false);
+const pushForm = ref({ image: "" });
+const pushLogs = ref<string[]>([]);
 
 const filteredImages = computed(() => {
   if (!searchQuery.value) return images.value;
@@ -261,6 +304,67 @@ const handleTagSubmit = async () => {
   } finally {
     tagging.value = false;
   }
+};
+
+const handlePush = (row: ImageItem) => {
+  pushForm.value.image = `${row.repository}:${row.tag}`;
+  pushLogs.value = [];
+  showPushDialog.value = true;
+};
+
+const handlePushSubmit = async () => {
+  if (!pushForm.value.image) {
+    ElMessage.warning("请输入镜像名称");
+    return;
+  }
+  pushing.value = true;
+  pushLogs.value = [];
+
+  const close = pushImageWithProgress(pushForm.value.image, {
+    onProgress: (status, progress) => {
+      const log = progress ? `${status} ${progress}` : status;
+      pushLogs.value.push(log);
+    },
+    onError: (error) => {
+      ElMessage.error(error);
+      pushing.value = false;
+    },
+    onDone: () => {
+      ElMessage.success("镜像推送成功");
+      pushing.value = false;
+      showPushDialog.value = false;
+      pushForm.value.image = "";
+      pushLogs.value = [];
+    },
+  });
+
+  setTimeout(() => {
+    if (pushing.value) {
+      close?.();
+      ElMessage.error("推送超时");
+      pushing.value = false;
+    }
+  }, 60000);
+};
+
+const handleCancelPush = async () => {
+  try {
+    cancelling.value = true;
+    await cancelPushAPI(pushForm.value.image);
+    ElMessage.info("已取消推送");
+    pushing.value = false;
+    pushLogs.value.push("推送已取消");
+  } catch {
+    ElMessage.error("取消推送失败");
+  } finally {
+    cancelling.value = false;
+  }
+};
+
+const handleClosePush = () => {
+  showPushDialog.value = false;
+  pushForm.value.image = "";
+  pushLogs.value = [];
 };
 
 const handleRemove = async (row: ImageItem) => {
@@ -360,6 +464,20 @@ onMounted(() => {
     white-space: pre-wrap;
     word-break: break-all;
     margin: 0;
+  }
+}
+
+.push-logs {
+  padding: 8px 12px;
+  font-family: "Courier New", monospace;
+  font-size: 12px;
+  color: #303133;
+  background: #f5f7fa;
+  border-radius: 4px;
+  min-height: 100px;
+
+  .push-log-item {
+    line-height: 1.6;
   }
 }
 </style>
