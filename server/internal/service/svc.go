@@ -8,20 +8,24 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+
+	"github.com/urfave/cli/v3"
 )
 
 var SVC = &Service{}
 
 type Service struct {
-	ctx           context.Context
-	MySQL         sqlite.MySQLer
-	Jwt           *jwt.Jwt
-	DockerService docker.IDockerService
+	Ctx            context.Context
+	Cmd            *cli.Command
+	MySQL          sqlite.MySQLer
+	Jwt            *jwt.Jwt
+	DockerService  docker.IDockerService
 	ComposeService compose.IComposeService
 }
 
-func NewService(ctx context.Context) *Service {
-	SVC.ctx = ctx
+func NewService(ctx context.Context, cmd *cli.Command) *Service {
+	SVC.Ctx = ctx
+	SVC.Cmd = cmd
 	SVC.MySQL = sqlite.New(ctx)
 	SVC.Jwt = jwt.New(ctx)
 	SVC.DockerService = docker.New(ctx)
@@ -31,7 +35,7 @@ func NewService(ctx context.Context) *Service {
 		homeDir = "."
 	}
 	defaultDir := filepath.Join(homeDir, ".dockpad", "compose")
-	SVC.ComposeService = compose.New(ctx, defaultDir)
+	SVC.ComposeService = compose.New(ctx, defaultDir, cmd)
 
 	return SVC
 }

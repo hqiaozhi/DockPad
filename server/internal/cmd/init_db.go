@@ -23,7 +23,7 @@ func (m *InitDB) Run() *cli.Command {
 
 func (m *InitDB) InitDBAction(ctx context.Context, cmd *cli.Command) error {
 	// 初始化数据库
-	SVC := service.NewService(ctx)
+	SVC := service.NewService(ctx, cmd)
 	SVC.MySQL.SetDebug(cmd.Bool("debug"))
 	SVC.MySQL.IintTable()
 	return nil

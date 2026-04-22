@@ -10,6 +10,7 @@ import (
 	"github.com/docker/cli/cli/flags"
 	"github.com/docker/compose/v5/pkg/api"
 	"github.com/docker/compose/v5/pkg/compose"
+	"github.com/urfave/cli/v3"
 )
 
 type IComposeService interface {
@@ -36,6 +37,7 @@ type IComposeService interface {
 }
 
 type ComposeService struct {
+	cmd           *cli.Command
 	ctx           context.Context
 	ComposeClient api.Compose
 	DefaultDir    string
@@ -59,16 +61,8 @@ func expandHomeDir(path string) string {
 	return path
 }
 
-func New(ctx context.Context, defaultDir string) *ComposeService {
-	if defaultDir == "" {
-		homeDir, err := os.UserHomeDir()
-		if err != nil {
-			homeDir = "."
-		}
-		defaultDir = filepath.Join(homeDir, ".dockpad", "compose")
-	}
-
-	defaultDir = expandHomeDir(defaultDir)
+func New(ctx context.Context, defaultDir string, cmd *cli.Command) *ComposeService {
+	defaultDir = expandHomeDir(cmd.String("work-dir"))
 
 	absDefaultDir, err := filepath.Abs(defaultDir)
 	if err != nil {
@@ -80,7 +74,7 @@ func New(ctx context.Context, defaultDir string) *ComposeService {
 		if homeErr != nil {
 			homeDir = "."
 		}
-		absDefaultDir = filepath.Join(homeDir, ".dockpad", "compose")
+		absDefaultDir = filepath.Join(homeDir, defaultDir)
 		_ = os.MkdirAll(absDefaultDir, 0755)
 		absDefaultDir, _ = filepath.Abs(absDefaultDir)
 	}
@@ -102,6 +96,7 @@ func New(ctx context.Context, defaultDir string) *ComposeService {
 	}
 
 	return &ComposeService{
+		cmd:           cmd,
 		ctx:           ctx,
 		ComposeClient: composeClient,
 		DefaultDir:    absDefaultDir,
