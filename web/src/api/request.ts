@@ -5,7 +5,8 @@ import router from "@/router";
 import { useUserStore } from "@/stores/user";
 import { refreshTokenAPI } from "./user";
 
-const baseURL = import.meta.env.VITE_APP_BASE_API || window.location.origin;
+const baseURL =
+  import.meta.env.VITE_APP_BASE_API || window.location.origin + "/api/v1";
 let formattedBaseURL: string;
 
 if (baseURL.startsWith("http")) {
