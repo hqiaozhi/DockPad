@@ -75,7 +75,7 @@
 
         <div class="form-footer">
           <span>已有账号？</span>
-          <el-link type="primary" :underline="false" @click="goToLogin">
+          <el-link type="primary" underline="never" @click="goToLogin">
             立即登录
           </el-link>
         </div>

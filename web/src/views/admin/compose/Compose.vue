@@ -62,12 +62,12 @@
           </template>
         </el-table-column>
         <el-table-column prop="service_count" label="服务数量" width="100" />
-        <el-table-column label="操作" width="450" fixed="right">
+        <el-table-column label="操作" width="520" fixed="right">
           <template #default="{ row }">
             <el-button
-              type="success"
+              type="primary"
               size="small"
-              @click="handleUp(row)"
+              @click="handleStart(row)"
               :loading="loadingMap[row.name]"
             >
               启动
@@ -75,17 +75,28 @@
             <el-button
               type="warning"
               size="small"
-              @click="handleDown(row)"
+              @click="handleStop(row)"
               :loading="loadingMap[row.name]"
             >
               停止
             </el-button>
             <el-button
-              type="info"
+              type="success"
               size="small"
-              @click="handleRestart(row)"
+              @click="handleUp(row)"
               :loading="loadingMap[row.name]"
             >
+              创建
+            </el-button>
+            <el-button
+              type="info"
+              size="small"
+              @click="handleDown(row)"
+              :loading="loadingMap[row.name]"
+            >
+              销毁
+            </el-button>
+            <el-button type="primary" size="small" @click="handleRestart(row)">
               重启
             </el-button>
             <el-button type="primary" size="small" @click="handleInspect(row)">
@@ -110,25 +121,40 @@
     <el-dialog
       v-model="showCreateDialog"
       title="创建 Compose 项目"
-      width="600px"
+      width="1200px"
     >
       <el-form :model="createForm" label-width="120px">
-        <el-form-item label="项目名称" required>
-          <el-input v-model="createForm.name" placeholder="输入项目名称" />
-        </el-form-item>
         <el-form-item label="项目目录" required>
           <el-input
             v-model="createForm.dir_path"
             placeholder="项目所在目录路径"
           />
         </el-form-item>
-        <el-form-item label="YAML内容">
-          <el-input
-            v-model="createForm.content"
-            type="textarea"
-            :rows="10"
-            placeholder="输入 docker-compose.yml 内容，或留空使用默认模板"
-          />
+        <el-form-item label="YAML内容" required>
+          <div class="yaml-editor-wrapper">
+            <div class="editor-container">
+              <vue-monaco-editor
+                v-model:value="createForm.content"
+                theme="vs-dark"
+                language="yaml"
+                :options="{
+                  minimap: { enabled: false },
+                  fontSize: 14,
+                  lineNumbers: 'on',
+                  automaticLayout: true,
+                  scrollBeyondLastLine: false,
+                  wordWrap: 'on',
+                }"
+              />
+            </div>
+            <el-button
+              size="small"
+              class="select-file-btn"
+              @click="openFileSelector"
+            >
+              选择文件
+            </el-button>
+          </div>
         </el-form-item>
         <el-form-item label="启动项目">
           <el-switch v-model="createForm.start" />
@@ -142,13 +168,13 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="showLogsDialog" title="项目日志" width="900px">
+    <el-dialog v-model="showLogsDialog" title="项目日志" width="900px" align-center>
       <div class="logs-container">
         <pre class="logs-content">{{ logs }}</pre>
       </div>
     </el-dialog>
 
-    <el-dialog v-model="showInspectDialog" title="项目详情" width="700px">
+    <el-dialog v-model="showInspectDialog" title="项目详情" width="700px" align-center>
       <el-descriptions :column="2" border v-if="inspectData">
         <el-descriptions-item label="项目名称">{{
           inspectData.name
@@ -169,11 +195,11 @@
       }}</pre>
     </el-dialog>
 
-    <el-dialog v-model="showFileManagerDialog" title="文件管理" width="1000px">
+    <el-dialog v-model="showFileManagerDialog" :title="fileSelectorMode ? '选择 YAML 文件' : '文件管理'" width="1000px" align-center>
       <div class="file-manager">
-        <div class="file-toolbar">
+        <div class="file-toolbar" v-if="!fileSelectorMode">
           <el-breadcrumb :separator-icon="ArrowRight">
-            <el-breadcrumb-item :to="{ path: '/' }" @click="navigateToDir('')"
+            <el-breadcrumb-item @click="navigateToDir('')"
               >根目录</el-breadcrumb-item
             >
             <el-breadcrumb-item
@@ -195,6 +221,25 @@
             </el-button>
             <el-button size="small" @click="loadFiles">
               <el-icon><Refresh /></el-icon>
+            </el-button>
+          </div>
+        </div>
+        <div class="file-toolbar" v-else>
+          <el-breadcrumb :separator-icon="ArrowRight">
+            <el-breadcrumb-item @click="navigateToDir('')"
+              >根目录</el-breadcrumb-item
+            >
+            <el-breadcrumb-item
+              v-for="(part, index) in breadcrumbPaths"
+              :key="index"
+              @click="navigateToDir(getPathFromIndex(index))"
+            >
+              {{ part }}
+            </el-breadcrumb-item>
+          </el-breadcrumb>
+          <div class="file-actions">
+            <el-button size="small" @click="showFileManagerDialog = false">
+              取消
             </el-button>
           </div>
         </div>
@@ -230,31 +275,46 @@
           </el-table-column>
           <el-table-column label="操作" width="200" fixed="right">
             <template #default="{ row }">
-              <el-button
-                type="primary"
-                size="small"
-                @click="handleEditFile(row)"
-                v-if="
-                  (!row.is_dir && row.name.endsWith('.yml')) ||
-                  row.name.endsWith('.yaml')
-                "
-              >
-                编辑
-              </el-button>
-              <el-button
-                type="danger"
-                size="small"
-                @click="handleDeleteFile(row)"
-              >
-                删除
-              </el-button>
+              <template v-if="fileSelectorMode">
+                <el-button
+                  type="primary"
+                  size="small"
+                  @click="handleSelectFile(row)"
+                  v-if="
+                    !row.is_dir &&
+                    (row.name.endsWith('.yml') || row.name.endsWith('.yaml'))
+                  "
+                >
+                  选择
+                </el-button>
+              </template>
+              <template v-else>
+                <el-button
+                  type="primary"
+                  size="small"
+                  @click="handleEditFile(row)"
+                  v-if="
+                    (!row.is_dir && row.name.endsWith('.yml')) ||
+                    row.name.endsWith('.yaml')
+                  "
+                >
+                  编辑
+                </el-button>
+                <el-button
+                  type="danger"
+                  size="small"
+                  @click="handleDeleteFile(row)"
+                >
+                  删除
+                </el-button>
+              </template>
             </template>
           </el-table-column>
         </el-table>
       </div>
     </el-dialog>
 
-    <el-dialog v-model="showCreateFileDialog" title="新建文件" width="500px">
+    <el-dialog v-model="showCreateFileDialog" title="新建文件" width="500px" align-center>
       <el-form :model="createFileForm" label-width="100px">
         <el-form-item label="文件名" required>
           <el-input
@@ -274,7 +334,7 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="showCreateDirDialog" title="新建目录" width="500px">
+    <el-dialog v-model="showCreateDirDialog" title="新建目录" width="500px" align-center>
       <el-form :model="createDirForm" label-width="100px">
         <el-form-item label="目录名" required>
           <el-input v-model="createDirForm.dir_name" placeholder="目录名称" />
@@ -291,13 +351,22 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="showEditorDialog" title="编辑文件" width="900px">
+    <el-dialog v-model="showEditorDialog" title="编辑文件" width="1200px" align-center>
       <div class="yaml-editor">
-        <el-input
-          v-model="editingContent"
-          type="textarea"
-          :rows="20"
-          placeholder="输入 YAML 内容"
+        <vue-monaco-editor
+          v-model:value="editingContent"
+          theme="vs-dark"
+          language="yaml"
+          width="100%"
+          height="600px"
+          :options="{
+            minimap: { enabled: false },
+            fontSize: 14,
+            lineNumbers: 'on',
+            automaticLayout: true,
+            scrollBeyondLastLine: false,
+            wordWrap: 'on',
+          }"
         />
       </div>
       <template #footer>
@@ -328,16 +397,19 @@ import {
   getComposeProjectsAPI,
   createComposeProjectAPI,
   removeComposeProjectAPI,
-  downComposeProjectAPI,
   getComposeProjectLogsAPI,
   restartComposeProjectAPI,
   upComposeProjectAPI,
+  downComposeProjectAPI,
+  startComposeProjectAPI,
+  stopComposeProjectAPI,
   inspectComposeProjectAPI,
   listFilesAPI,
   createFileAPI,
   updateFileAPI,
   deleteFileAPI,
   readFileAPI,
+  validateYamlContentAPI,
 } from "@/api/compose";
 
 const loading = ref(false);
@@ -347,7 +419,7 @@ const loadingMap = ref<Record<string, boolean>>({});
 
 const showCreateDialog = ref(false);
 const creating = ref(false);
-const createForm = ref({ name: "", dir_path: "", content: "", start: false });
+const createForm = ref({ dir_path: "", content: "", start: false });
 
 const showLogsDialog = ref(false);
 const logs = ref("");
@@ -360,6 +432,8 @@ const showFileManagerDialog = ref(false);
 const fileList = ref<FileInfo[]>([]);
 const fileLoading = ref(false);
 const currentDir = ref("");
+const fileSelectorMode = ref(false);
+const fileSelectorCallback = ref<((content: string, path: string) => void) | null>(null);
 
 const showCreateFileDialog = ref(false);
 const fileCreating = ref(false);
@@ -411,20 +485,27 @@ const loadProjects = async () => {
 };
 
 const handleCreate = async () => {
-  if (!createForm.value.name) {
-    ElMessage.warning("请输入项目名称");
-    return;
-  }
   if (!createForm.value.dir_path) {
     ElMessage.warning("请输入项目目录");
     return;
   }
+  if (!createForm.value.content) {
+    ElMessage.warning("请输入YAML内容");
+    return;
+  }
   creating.value = true;
   try {
+    const validateRes = await validateYamlContentAPI({
+      yaml_content: createForm.value.content,
+    });
+    if (!validateRes.valid) {
+      ElMessage.error("YAML格式错误: " + validateRes.errors?.join(", "));
+      return;
+    }
     await createComposeProjectAPI(createForm.value);
     ElMessage.success("项目创建成功");
     showCreateDialog.value = false;
-    createForm.value = { name: "", dir_path: "", content: "", start: false };
+    createForm.value = { dir_path: "", content: "", start: false };
     await loadProjects();
   } catch {
     ElMessage.error("项目创建失败");
@@ -433,11 +514,11 @@ const handleCreate = async () => {
   }
 };
 
-const handleUp = async (project: ProjectInfo) => {
+const handleStart = async (project: ProjectInfo) => {
   try {
-    await ElMessageBox.confirm(`确定启动项目 "${project.name}" 吗?`, "提示");
+    await ElMessageBox.confirm(`确定启动已停止的项目 "${project.name}" 吗?`, "提示");
     loadingMap.value[project.name] = true;
-    await upComposeProjectAPI({
+    await startComposeProjectAPI({
       name: project.name,
       yaml_path: project.yaml_path,
     });
@@ -449,15 +530,47 @@ const handleUp = async (project: ProjectInfo) => {
   }
 };
 
-const handleDown = async (project: ProjectInfo) => {
+const handleStop = async (project: ProjectInfo) => {
   try {
     await ElMessageBox.confirm(`确定停止项目 "${project.name}" 吗?`, "提示");
+    loadingMap.value[project.name] = true;
+    await stopComposeProjectAPI({
+      name: project.name,
+      yaml_path: project.yaml_path,
+    });
+    ElMessage.success("项目已停止");
+    await loadProjects();
+  } catch {
+  } finally {
+    loadingMap.value[project.name] = false;
+  }
+};
+
+const handleUp = async (project: ProjectInfo) => {
+  try {
+    await ElMessageBox.confirm(`确定重建项目 "${project.name}" 吗?`, "提示");
+    loadingMap.value[project.name] = true;
+    await upComposeProjectAPI({
+      name: project.name,
+      yaml_path: project.yaml_path,
+    });
+    ElMessage.success("项目正在重建");
+    await loadProjects();
+  } catch {
+  } finally {
+    loadingMap.value[project.name] = false;
+  }
+};
+
+const handleDown = async (project: ProjectInfo) => {
+  try {
+    await ElMessageBox.confirm(`确定销毁项目 "${project.name}" 的容器吗?`, "提示");
     loadingMap.value[project.name] = true;
     await downComposeProjectAPI({
       name: project.name,
       yaml_path: project.yaml_path,
     });
-    ElMessage.success("项目已停止");
+    ElMessage.success("容器已销毁");
     await loadProjects();
   } catch {
   } finally {
@@ -527,6 +640,19 @@ const handleInspect = async (project: ProjectInfo) => {
   } catch {
     ElMessage.error("获取项目详情失败");
   }
+};
+
+const openFileSelector = () => {
+  currentDir.value = "";
+  fileSelectorMode.value = true;
+  fileSelectorCallback.value = (content: string, path: string) => {
+    createForm.value.content = content;
+    createForm.value.dir_path = path.substring(0, path.lastIndexOf("/")) || path;
+    showFileManagerDialog.value = false;
+    fileSelectorMode.value = false;
+  };
+  showFileManagerDialog.value = true;
+  loadFiles();
 };
 
 const loadFiles = async () => {
@@ -599,6 +725,17 @@ const handleEditFile = async (file: FileInfo) => {
     editingFilePath.value = file.path;
     editingContent.value = res.content || "";
     showEditorDialog.value = true;
+  } catch {
+    ElMessage.error("读取文件失败");
+  }
+};
+
+const handleSelectFile = async (file: FileInfo) => {
+  try {
+    const res = await readFileAPI({ file_path: file.path });
+    if (fileSelectorCallback.value) {
+      fileSelectorCallback.value(res.content || "", file.path);
+    }
   } catch {
     ElMessage.error("读取文件失败");
   }
@@ -731,7 +868,31 @@ watch(showFileManagerDialog, (val) => {
   }
 }
 
+.yaml-editor-wrapper {
+  position: relative;
+  width: 100%;
+
+  .select-file-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 1;
+  }
+
+  .editor-container {
+    width: 100%;
+    height: 400px;
+    border: 1px solid #3c3c3c;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+}
+
 .yaml-editor {
-  font-family: "Courier New", monospace;
+  width: 100%;
+  min-height: 400px;
+  border: 1px solid #3c3c3c;
+  border-radius: 4px;
+  overflow: hidden;
 }
 </style>

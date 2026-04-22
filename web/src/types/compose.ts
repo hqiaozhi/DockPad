@@ -54,9 +54,8 @@ export interface ReadFileRes {
 }
 
 export interface CreateProjectReq {
-  name: string;
   dir_path: string;
-  content?: string;
+  content: string;
   start?: boolean;
 }
 

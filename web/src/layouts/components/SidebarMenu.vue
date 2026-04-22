@@ -163,6 +163,12 @@ const defaultMenuItems = computed<MenuItem[]>(() => [
     route: "/admin/containers",
   },
   {
+    index: "/admin/compose",
+    title: "项目编排",
+    icon: "Tickets",
+    route: "/admin/compose",
+  },
+  {
     index: "/admin/images",
     title: "镜像管理",
     icon: "Picture",
@@ -179,12 +185,6 @@ const defaultMenuItems = computed<MenuItem[]>(() => [
     title: "网络管理",
     icon: "Connection",
     route: "/admin/networks",
-  },
-  {
-    index: "/admin/compose",
-    title: "项目编排",
-    icon: "Tickets",
-    route: "/admin/compose",
   },
   {
     index: "/admin/registries",

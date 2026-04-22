@@ -51,7 +51,7 @@
             <el-checkbox v-model="loginForm.rememberMe">记住我</el-checkbox>
             <el-link
               type="primary"
-              :underline="false"
+              underline="never"
               @click="handleForgotPassword"
               class="forgot-password-link"
               >忘记密码?</el-link
@@ -81,7 +81,7 @@
 
         <div class="form-footer">
           <span>还没有账号？</span>
-          <el-link type="primary" :underline="false" @click="goToRegister">
+          <el-link type="primary" underline="never" @click="goToRegister">
             立即注册
           </el-link>
         </div>

@@ -135,9 +135,50 @@ export const upComposeProjectAPI = (data: UpProjectReq) => {
   }) as unknown as Promise<void>;
 };
 
+export interface StartProjectReq {
+  name: string;
+  yaml_path: string;
+}
+
+export const startComposeProjectAPI = (data: StartProjectReq) => {
+  return request({
+    url: `${BASE_API}/compose/projects/:name/start`,
+    method: "post",
+    data,
+  }) as unknown as Promise<void>;
+};
+
+export const stopComposeProjectAPI = (data: StartProjectReq) => {
+  return request({
+    url: `${BASE_API}/compose/projects/:name/stop`,
+    method: "post",
+    data,
+  }) as unknown as Promise<void>;
+};
+
+export const recreateComposeProjectAPI = (data: StartProjectReq) => {
+  return request({
+    url: `${BASE_API}/compose/projects/:name/recreate`,
+    method: "post",
+    data,
+  }) as unknown as Promise<void>;
+};
+
 export const validateYamlAPI = (data: ValidateYamlReq) => {
   return request<ValidateYamlRes>({
     url: `${BASE_API}/compose/validate`,
+    method: "post",
+    data,
+  }) as unknown as Promise<ValidateYamlRes>;
+};
+
+export interface ValidateYamlContentReq {
+  yaml_content: string;
+}
+
+export const validateYamlContentAPI = (data: ValidateYamlContentReq) => {
+  return request<ValidateYamlRes>({
+    url: `${BASE_API}/compose/validate-content`,
     method: "post",
     data,
   }) as unknown as Promise<ValidateYamlRes>;
