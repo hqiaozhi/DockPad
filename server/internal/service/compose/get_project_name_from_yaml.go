@@ -7,20 +7,26 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-func (c *ComposeService) getProjectNameFromYaml(yamlPath string) (string, error) {
+func (c *ComposeService) getProjectNameAndServicesFromYaml(yamlPath string) (string, int, error) {
 	data, err := os.ReadFile(yamlPath)
 	if err != nil {
-		return "", err
+		return "", 0, err
 	}
 
 	var config map[string]interface{}
 	if err := yaml.Unmarshal(data, &config); err != nil {
-		return "", err
+		return "", 0, err
 	}
 
+	projectName := filepath.Base(filepath.Dir(yamlPath))
 	if name, ok := config["name"].(string); ok && name != "" {
-		return name, nil
+		projectName = name
 	}
 
-	return filepath.Base(filepath.Dir(yamlPath)), nil
+	serviceCount := 0
+	if services, ok := config["services"].(map[string]interface{}); ok {
+		serviceCount = len(services)
+	}
+
+	return projectName, serviceCount, nil
 }

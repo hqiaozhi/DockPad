@@ -31,7 +31,7 @@ func (c *ComposeService) CreateProject(ctx context.Context, req CreateProjectReq
 		return nil, err
 	}
 
-	projectName, _ := c.getProjectNameFromYaml(tmpFile)
+	projectName, _, _ := c.getProjectNameAndServicesFromYaml(tmpFile)
 	if projectName == "" {
 		shortUUID := uuid.New().String()[:8]
 		projectName = filepath.Base(dirPath) + "-" + shortUUID

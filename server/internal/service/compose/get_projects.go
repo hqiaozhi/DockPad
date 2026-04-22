@@ -40,7 +40,7 @@ func (c *ComposeService) GetProjects(ctx context.Context) ([]ProjectInfo, error)
 			return nil
 		}
 
-		projectName, err := c.getProjectNameFromYaml(path)
+		projectName, serviceCount, err := c.getProjectNameAndServicesFromYaml(path)
 		if err != nil {
 			return nil
 		}
@@ -56,10 +56,11 @@ func (c *ComposeService) GetProjects(ctx context.Context) ([]ProjectInfo, error)
 		}
 
 		result = append(result, ProjectInfo{
-			Name:     projectName,
-			WorkDir:  workDir,
-			YamlPath: relPath,
-			Status:   status,
+			Name:         projectName,
+			WorkDir:      workDir,
+			YamlPath:     relPath,
+			Status:       status,
+			ServiceCount: serviceCount,
 		})
 
 		return nil

@@ -5,11 +5,11 @@ type logConsumer struct {
 }
 
 func (lc *logConsumer) Log(containerName, message string) {
-	*lc.content += message
+	*lc.content += message + "\n"
 }
 
 func (lc *logConsumer) Err(containerName, message string) {
-	*lc.content += message
+	*lc.content += message + "\n"
 }
 
 func (lc *logConsumer) Status(container, msg string) {
