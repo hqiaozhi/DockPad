@@ -10,6 +10,14 @@ export interface SystemInfo {
   cpus: number;
   total_memory: number;
   docker_root_dir: string;
+  containers: number;
+  running_containers: number;
+  paused_containers: number;
+  stopped_containers: number;
+  images: number;
+  volumes: number;
+  networks: number;
+  build_cache: number;
 }
 
 export type GetSystemInfoRes = SystemInfo;

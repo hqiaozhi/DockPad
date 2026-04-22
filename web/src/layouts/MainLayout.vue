@@ -118,9 +118,10 @@ const toggleSidebar = () => {
   backdrop-filter: blur(10px);
   display: flex;
   flex-direction: column;
+  background-color: #f5f7fa;
 }
 
-.layout-main > :deep(.settings-content) {
+.layout-main > :deep(*) {
   flex: 1;
   background-color: #f5f7fa;
 }

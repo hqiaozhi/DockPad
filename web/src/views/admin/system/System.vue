@@ -45,6 +45,10 @@
                 <span class="info-value">{{ systemInfo.server_version }}</span>
               </div>
               <div class="info-item">
+                <span class="info-label">内核版本</span>
+                <span class="info-value">{{ systemInfo.kernel_version }}</span>
+              </div>
+              <div class="info-item">
                 <span class="info-label">操作系统</span>
                 <span class="info-value">{{ systemInfo.os }}</span>
               </div>
@@ -64,6 +68,22 @@
                 <span class="info-label">Docker 根目录</span>
                 <span class="info-value">{{ systemInfo.docker_root_dir }}</span>
               </div>
+              <div class="info-item">
+                <span class="info-label">镜像数量</span>
+                <span class="info-value">{{ systemInfo.images }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">卷数量</span>
+                <span class="info-value">{{ systemInfo.volumes }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">网络数量</span>
+                <span class="info-value">{{ systemInfo.networks }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">构建缓存</span>
+                <span class="info-value">{{ systemInfo.build_cache }}</span>
+              </div>
             </div>
           </div>
         </el-card>
@@ -72,29 +92,30 @@
       <el-col :xs="24" :md="12">
         <el-card>
           <template #header>
-            <span>磁盘使用情况</span>
+            <span>容器状态</span>
           </template>
-          <div v-loading="loadingDisk">
-            <div class="disk-grid" v-if="diskUsage">
-              <div class="disk-item">
-                <div class="disk-label">层大小</div>
-                <div class="disk-value">{{ formatBytes(diskUsage.layers_size) }}</div>
+          <div v-loading="loadingInfo">
+            <div class="container-status-grid" v-if="systemInfo">
+              <div class="status-card running">
+                <div class="status-icon"><el-icon><VideoPlay /></el-icon></div>
+                <div class="status-info">
+                  <div class="status-count">{{ systemInfo.running_containers }}</div>
+                  <div class="status-text">运行中</div>
+                </div>
               </div>
-              <div class="disk-item">
-                <div class="disk-label">容器数</div>
-                <div class="disk-value">{{ diskUsage.containers }}</div>
+              <div class="status-card paused">
+                <div class="status-icon"><el-icon><VideoPause /></el-icon></div>
+                <div class="status-info">
+                  <div class="status-count">{{ systemInfo.paused_containers }}</div>
+                  <div class="status-text">已暂停</div>
+                </div>
               </div>
-              <div class="disk-item">
-                <div class="disk-label">镜像数</div>
-                <div class="disk-value">{{ diskUsage.images }}</div>
-              </div>
-              <div class="disk-item">
-                <div class="disk-label">卷数</div>
-                <div class="disk-value">{{ diskUsage.volumes }}</div>
-              </div>
-              <div class="disk-item">
-                <div class="disk-label">构建缓存</div>
-                <div class="disk-value">{{ diskUsage.build_cache }}</div>
+              <div class="status-card stopped">
+                <div class="status-icon"><el-icon><VideoPause /></el-icon></div>
+                <div class="status-info">
+                  <div class="status-count">{{ systemInfo.stopped_containers }}</div>
+                  <div class="status-text">已停止</div>
+                </div>
               </div>
             </div>
           </div>
@@ -137,14 +158,13 @@
 <script setup lang="ts">
 import { ref, onMounted } from "vue";
 import { ElMessage } from "element-plus";
-import { Refresh } from "@element-plus/icons-vue";
+import { Refresh, VideoPlay, VideoPause } from "@element-plus/icons-vue";
 import {
   getDockerServiceStatusAPI,
   startDockerServiceAPI,
   stopDockerServiceAPI,
   restartDockerServiceAPI,
   getSystemInfoAPI,
-  getDiskUsageAPI,
   getVersionAPI,
 } from "@/api/system";
 
@@ -155,19 +175,19 @@ const actionLoading = ref(false);
 const loadingInfo = ref(false);
 const systemInfo = ref<{
   server_version: string;
+  kernel_version: string;
   os: string;
   architecture: string;
   cpus: number;
   total_memory: number;
   docker_root_dir: string;
-} | null>(null);
-
-const loadingDisk = ref(false);
-const diskUsage = ref<{
-  layers_size: number;
   containers: number;
+  running_containers: number;
+  paused_containers: number;
+  stopped_containers: number;
   images: number;
   volumes: number;
+  networks: number;
   build_cache: number;
 } | null>(null);
 
@@ -184,18 +204,6 @@ const formatMemory = (bytes: number) => {
   if (!bytes) return "未知";
   const gb = bytes / (1024 * 1024 * 1024);
   return `${gb.toFixed(2)} GB`;
-};
-
-const formatBytes = (bytes: number) => {
-  if (!bytes) return "0 B";
-  const units = ["B", "KB", "MB", "GB", "TB"];
-  let unitIndex = 0;
-  let size = bytes;
-  while (size >= 1024 && unitIndex < units.length - 1) {
-    size /= 1024;
-    unitIndex++;
-  }
-  return `${size.toFixed(2)} ${units[unitIndex]}`;
 };
 
 const loadStatus = async () => {
@@ -260,17 +268,6 @@ const loadSystemInfo = async () => {
   }
 };
 
-const loadDiskUsage = async () => {
-  loadingDisk.value = true;
-  try {
-    diskUsage.value = await getDiskUsageAPI();
-  } catch {
-    ElMessage.error("获取磁盘使用情况失败");
-  } finally {
-    loadingDisk.value = false;
-  }
-};
-
 const loadVersion = async () => {
   loadingVersion.value = true;
   try {
@@ -285,7 +282,6 @@ const loadVersion = async () => {
 onMounted(() => {
   loadStatus();
   loadSystemInfo();
-  loadDiskUsage();
   loadVersion();
 });
 </script>
@@ -344,28 +340,59 @@ onMounted(() => {
   }
 }
 
-.disk-grid {
+.container-status-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  min-height: 140px;
 }
 
-.disk-item {
-  text-align: center;
-  padding: 16px;
+.status-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px 12px;
+  border-radius: 12px;
   background: #f5f7fa;
-  border-radius: 8px;
+  gap: 8px;
 
-  .disk-label {
-    font-size: 12px;
-    color: #909399;
-    margin-bottom: 8px;
+  .status-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    color: #ffffff;
   }
 
-  .disk-value {
-    font-size: 20px;
-    font-weight: 600;
-    color: #303133;
+  .status-info {
+    text-align: center;
+
+    .status-count {
+      font-size: 24px;
+      font-weight: 700;
+      color: #303133;
+    }
+
+    .status-text {
+      font-size: 12px;
+      color: #909399;
+      margin-top: 2px;
+    }
+  }
+
+  &.running .status-icon {
+    background: linear-gradient(135deg, #67c23a 0%, #95d475 100%);
+  }
+
+  &.paused .status-icon {
+    background: linear-gradient(135deg, #e6a23c 0%, #f3d19e 100%);
+  }
+
+  &.stopped .status-icon {
+    background: linear-gradient(135deg, #909399 0%, #c0c4cc 100%);
   }
 }
 </style>

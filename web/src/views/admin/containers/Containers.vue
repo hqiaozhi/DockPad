@@ -48,7 +48,7 @@
         </el-table-column>
         <el-table-column prop="ports" label="端口映射" min-width="150" show-overflow-tooltip />
         <el-table-column prop="command" label="命令" min-width="200" show-overflow-tooltip />
-        <el-table-column label="操作" width="330" fixed="right">
+        <el-table-column label="操作" width="380" fixed="right">
           <template #default="{ row }">
             <el-button
               type="info"
