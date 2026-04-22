@@ -50,10 +50,45 @@ type PushImageReq struct {
 
 type PushImageRes struct{}
 
+type PushProgressReq struct {
+	g.Meta `path:"images/push-start" method:"POST" tags:"Images" summary:"开始推送镜像(带进度)"`
+	Image  string `json:"image" v:"required" dc:"镜像名称"`
+}
+
+type PushProgressRes struct{}
+
+type GetPushProgressReq struct {
+	g.Meta `path:"images/push-progress" method:"GET" tags:"Images" summary:"获取推送进度"`
+	Image  string `json:"image" v:"required" dc:"镜像名称"`
+}
+
+type GetPushProgressRes struct {
+	Status   string             `json:"status"`
+	Error    string             `json:"error,omitempty"`
+	Done     bool               `json:"done"`
+	Progress []PushProgressItem `json:"progress"`
+}
+
+type CancelPushReq struct {
+	g.Meta `path:"images/push-cancel" method:"POST" tags:"Images" summary:"取消推送"`
+	Image  string `json:"image" v:"required" dc:"镜像名称"`
+}
+
+type CancelPushRes struct {
+	Success bool `json:"success"`
+}
+
+type PushProgressItem struct {
+	ID       string `json:"id"`
+	Status   string `json:"status"`
+	Progress string `json:"progress"`
+	Error    string `json:"error,omitempty"`
+}
+
 type TagImageReq struct {
-	g.Meta  `path:"images/tag" method:"POST" tags:"Images" summary:"为镜像打标签"`
-	Name    string `json:"name" v:"required" dc:"源镜像名称"`
-	Target  string `json:"target" v:"required" dc:"目标镜像"`
+	g.Meta `path:"images/tag" method:"POST" tags:"Images" summary:"为镜像打标签"`
+	Name   string `json:"name" v:"required" dc:"源镜像名称"`
+	Target string `json:"target" v:"required" dc:"目标镜像"`
 }
 
 type TagImageRes struct{}

@@ -29,6 +29,9 @@ type IDockerService interface {
 	ListImages(ctx context.Context) ([]ImagesRes, error)
 	PullImage(ctx context.Context, image string) error
 	PushImage(ctx context.Context, image string) error
+	PushImageWithProgress(ctx context.Context, image string) error
+	GetPushProgress(imageName string) *PushTask
+	CancelPush(imageName string) bool
 	RemoveImage(ctx context.Context, image string) error
 	InspectImage(ctx context.Context, image string) (map[string]interface{}, error)
 	TagImage(ctx context.Context, source, target string) error

@@ -2,12 +2,28 @@ package docker
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/moby/moby/client"
 )
+
+type PushTask struct {
+	Cancel   context.CancelFunc
+	Status   string
+	Progress []PushProgressRes
+	Error    string
+	Done     bool
+}
+
+var pushTasks = sync.Map{}
+
+func getPushTaskKey(imageName string) string {
+	return fmt.Sprintf("push:%s", imageName)
+}
 
 func (s *DockerService) ListImages(ctx context.Context) ([]ImagesRes, error) {
 	var resp []ImagesRes
@@ -68,6 +84,84 @@ func (s *DockerService) PullImage(ctx context.Context, imageName string) error {
 func (s *DockerService) PushImage(ctx context.Context, imageName string) error {
 	_, err := s.Client.ImagePush(ctx, imageName, client.ImagePushOptions{})
 	return err
+}
+
+// PushImageWithProgress 推送镜像（带进度）
+func (s *DockerService) PushImageWithProgress(ctx context.Context, imageName string) error {
+	key := getPushTaskKey(imageName)
+
+	bgCtx, cancel := context.WithCancel(context.Background())
+	pushTasks.Store(key, &PushTask{Cancel: cancel, Status: "starting"})
+
+	go func() {
+		reader, err := s.Client.ImagePush(bgCtx, imageName, client.ImagePushOptions{})
+		if err != nil {
+			task, _ := pushTasks.Load(key)
+			if t, ok := task.(*PushTask); ok {
+				t.Error = err.Error()
+				t.Done = true
+			}
+			return
+		}
+		defer reader.Close()
+
+		task, _ := pushTasks.Load(key)
+		if t, ok := task.(*PushTask); ok {
+			t.Status = "pushing"
+		}
+
+		decoder := json.NewDecoder(reader)
+		for {
+			var progress PushProgressRes
+			if err := decoder.Decode(&progress); err != nil {
+				if t, ok := task.(*PushTask); ok {
+					t.Done = true
+					t.Status = "done"
+				}
+				break
+			}
+			if t, ok := task.(*PushTask); ok {
+				t.Progress = append(t.Progress, progress)
+				if progress.Error != "" {
+					t.Error = progress.Error
+					t.Done = true
+				}
+			}
+		}
+	}()
+
+	return nil
+}
+
+// CancelPush 取消推送
+func (s *DockerService) CancelPush(imageName string) bool {
+	key := getPushTaskKey(imageName)
+	task, ok := pushTasks.Load(key)
+	if !ok {
+		return false
+	}
+	if t, ok := task.(*PushTask); ok {
+		if t.Cancel != nil && !t.Done {
+			t.Cancel()
+			t.Error = "用户取消"
+			t.Done = true
+			return true
+		}
+	}
+	return false
+}
+
+// GetPushProgress 获取推送进度
+func (s *DockerService) GetPushProgress(imageName string) *PushTask {
+	key := getPushTaskKey(imageName)
+	task, ok := pushTasks.Load(key)
+	if !ok {
+		return nil
+	}
+	if t, ok := task.(*PushTask); ok {
+		return t
+	}
+	return nil
 }
 
 // RemoveImage 删除镜像
