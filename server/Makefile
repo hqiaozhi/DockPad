@@ -15,13 +15,13 @@ run:
 	go run main.go run
 
 build-all:
-	GOOS=linux GOARCH=amd64 go build -ldflags="-X main.VERSION=$(VERSION) -X main.COMMIT_ID=$(GIT_COMMIT)" -o ./bin/$(APP_NAME)-amd64-$(VERSION)
-	GOOS=linux GOARCH=arm64 go build -ldflags="-X main.VERSION=$(VERSION) -X main.COMMIT_ID=$(GIT_COMMIT)" -o ./bin/$(APP_NAME)-arm64-$(VERSION)
-	GOOS=linux GOARCH=arm GOARM=7 go build -ldflags="-X main.VERSION=$(VERSION) -X main.COMMIT_ID=$(GIT_COMMIT)" -o ./bin/$(APP_NAME)-armv7-$(VERSION)
-	GOOS=darwin GOARCH=arm64 go build -ldflags="-X main.VERSION=$(VERSION) -X main.COMMIT_ID=$(GIT_COMMIT)" -o ./bin/$(APP_NAME)-darwin-arm64-$(VERSION)
+	GOOS=linux GOARCH=amd64 go build -ldflags="-X main.VERSION=$(VERSION) -X main.COMMIT_ID=$(GIT_COMMIT)" -o ../bin/$(APP_NAME)-amd64-$(VERSION)
+	GOOS=linux GOARCH=arm64 go build -ldflags="-X main.VERSION=$(VERSION) -X main.COMMIT_ID=$(GIT_COMMIT)" -o ../bin/$(APP_NAME)-arm64-$(VERSION)
+	GOOS=linux GOARCH=arm GOARM=7 go build -ldflags="-X main.VERSION=$(VERSION) -X main.COMMIT_ID=$(GIT_COMMIT)" -o ../bin/$(APP_NAME)-armv7-$(VERSION)
+	GOOS=darwin GOARCH=arm64 go build -ldflags="-X main.VERSION=$(VERSION) -X main.COMMIT_ID=$(GIT_COMMIT)" -o ../bin/$(APP_NAME)-darwin-arm64-$(VERSION)
 
 clean-all:
-	@rm -f ./bin/*
+	@rm -f ../bin/*
 
 tidy:
 	@go mod tidy

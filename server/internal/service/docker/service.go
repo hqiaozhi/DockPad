@@ -26,20 +26,21 @@ func (s *DockerService) StartDockerService() error {
 		}
 		time.Sleep(1 * time.Second)
 	}
-	return fmt.Errorf("Docker 启动超时")
+	return fmt.Errorf("docker 启动超时")
 }
 
 // StopDockerService 停止Docker服务
 func (s *DockerService) StopDockerService() error {
+	var cmd *exec.Cmd
 	if runtime.GOOS == "linux" {
-		cmd := exec.Command("sudo", "systemctl", "stop", "docker")
+		cmd = exec.Command("sudo", "systemctl", "stop", "docker")
 		return cmd.Run()
 	}
-	cmd := exec.Command("osascript", "-e", `tell application "Docker" to quit`)
+	cmd = exec.Command("osascript", "-e", `tell application "Docker" to quit`)
 	_ = cmd.Run()
 	time.Sleep(2 * time.Second)
 	killCmd := exec.Command("pkill", "-9", "-x", "com.docker.hyperkit")
-	killCmd.Run()
+	_ = killCmd.Run()
 	return nil
 }
 
@@ -50,6 +51,7 @@ func (s *DockerService) RestartDockerService() error {
 		return cmd.Run()
 	}
 	if err := s.StopDockerService(); err != nil {
+		return err
 	}
 	return s.StartDockerService()
 }

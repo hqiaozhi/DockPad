@@ -13,6 +13,7 @@ main
 main.exe
 output/
 manifest/output/
+resource/public/html/dist/
 temp/
 temp.yaml
 bin

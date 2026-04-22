@@ -33,7 +33,9 @@ func setupTestProject(t *testing.T, name string) string {
 func cleanupTestProject(t *testing.T, name string) {
 	homeDir, _ := os.UserHomeDir()
 	testDir := filepath.Join(homeDir, ".dockpad", "compose", name)
-	os.RemoveAll(testDir)
+	if err := os.RemoveAll(testDir); err != nil {
+		t.Logf("Failed to remove test dir: %v", err)
+	}
 }
 
 func TestGetProjectName(t *testing.T) {
@@ -124,7 +126,9 @@ func TestCreateAndStartProject(t *testing.T) {
 		t.Errorf("state = %s, want %s", state, ProjectStateRunning)
 	}
 
-	svc.DownProject(ctx, res.Name, res.YamlPath)
+	if err := svc.DownProject(ctx, res.Name, res.YamlPath); err != nil {
+		t.Logf("DownProject failed: %v", err)
+	}
 	defer cleanupTestProject(t, "test-create-start")
 }
 
@@ -189,7 +193,9 @@ func TestStopStartFlow(t *testing.T) {
 	yamlPath := setupTestProject(t, "test-stop-start")
 	defer cleanupTestProject(t, "test-stop-start")
 
-	svc.UpProject(ctx, yamlPath)
+	if err := svc.UpProject(ctx, yamlPath); err != nil {
+		t.Fatalf("UpProject failed: %v", err)
+	}
 	state, _ := svc.getProjectState(ctx, "", yamlPath)
 	if state != ProjectStateRunning {
 		t.Fatalf("up failed, state = %s", state)
@@ -215,7 +221,9 @@ func TestStopStartFlow(t *testing.T) {
 		t.Errorf("state = %s, want %s", state, ProjectStateRunning)
 	}
 
-	svc.DownProject(ctx, "test-stop-start", yamlPath)
+	if err := svc.DownProject(ctx, "test-stop-start", yamlPath); err != nil {
+		t.Logf("DownProject failed: %v", err)
+	}
 }
 
 func TestRestartProject(t *testing.T) {
@@ -225,8 +233,14 @@ func TestRestartProject(t *testing.T) {
 	yamlPath := setupTestProject(t, "test-restart")
 	defer cleanupTestProject(t, "test-restart")
 
-	svc.UpProject(ctx, yamlPath)
-	defer svc.DownProject(ctx, "test-restart", yamlPath)
+	if err := svc.UpProject(ctx, yamlPath); err != nil {
+		t.Fatalf("UpProject failed: %v", err)
+	}
+	defer func() {
+		if err := svc.DownProject(ctx, "test-restart", yamlPath); err != nil {
+			t.Logf("DownProject failed: %v", err)
+		}
+	}()
 
 	err := svc.RestartProject(ctx, "test-restart", yamlPath)
 	if err != nil {
@@ -242,7 +256,9 @@ func TestRemoveProject(t *testing.T) {
 		DirPath: "test-remove",
 		Content: "services:\n  web:\n    image: nginx:alpine\n",
 	}
-	svc.CreateProject(ctx, req)
+	if _, err := svc.CreateProject(ctx, req); err != nil {
+		t.Fatalf("CreateProject failed: %v", err)
+	}
 
 	err := svc.RemoveProject(ctx, "test-remove", "")
 	if err != nil {

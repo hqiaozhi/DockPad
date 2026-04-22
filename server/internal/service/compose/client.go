@@ -62,11 +62,11 @@ func expandHomeDir(path string) string {
 }
 
 func New(ctx context.Context, defaultDir string, cmd *cli.Command) *ComposeService {
-	defaultDir = expandHomeDir(cmd.String("work-dir"))
+	workDir := expandHomeDir(cmd.String("work-dir"))
 
-	absDefaultDir, err := filepath.Abs(defaultDir)
+	absDefaultDir, err := filepath.Abs(workDir)
 	if err != nil {
-		absDefaultDir = defaultDir
+		absDefaultDir = workDir
 	}
 
 	if mkdirErr := os.MkdirAll(absDefaultDir, 0755); mkdirErr != nil {
@@ -74,7 +74,7 @@ func New(ctx context.Context, defaultDir string, cmd *cli.Command) *ComposeServi
 		if homeErr != nil {
 			homeDir = "."
 		}
-		absDefaultDir = filepath.Join(homeDir, defaultDir)
+		absDefaultDir = filepath.Join(homeDir, workDir)
 		_ = os.MkdirAll(absDefaultDir, 0755)
 		absDefaultDir, _ = filepath.Abs(absDefaultDir)
 	}

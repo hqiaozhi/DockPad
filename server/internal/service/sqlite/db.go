@@ -5,13 +5,14 @@ import (
 
 	"github.com/gogf/gf/v2/database/gdb"
 	"github.com/gogf/gf/v2/frame/g"
+	"github.com/urfave/cli/v3"
 	"golang.org/x/crypto/bcrypt"
 )
 
 type MySQLer interface {
 	SetDebug(debug bool)
 	InitSQLite()
-	IintTable()
+	IintTable(cmd *cli.Command)
 }
 
 type SQLite struct {
@@ -44,17 +45,19 @@ func (s *SQLite) InitSQLite() {
 	}
 	err := gdb.AddConfigNode("default", dbConfig)
 	if err != nil {
-		panic(err)
+		g.Log().Warningf(s.ctx, "init sqlite failed, err: %v", err)
 	}
 }
 
-func (s *SQLite) IintTable() {
+func (s *SQLite) IintTable(cmd *cli.Command) {
 	db := g.DB("default")
-	passwordHash, err := HashPassword("admin123")
+	username := cmd.String("username")
+	password := cmd.String("password")
+	passwordHash, err := HashPassword(password)
 	if err != nil {
-		panic(err)
+		g.Log().Warningf(s.ctx, "init password hash failed, err: %v", err)
 	}
-	getCreateDefaultUserSql, args := getCreateDefaultUserSql("admin", passwordHash, true)
+	getCreateDefaultUserSql, args := getCreateDefaultUserSql(username, passwordHash, true)
 
 	// 使用函数切片管理
 	tableSqls := []func() string{
@@ -64,7 +67,7 @@ func (s *SQLite) IintTable() {
 	for _, sqlFunc := range tableSqls {
 		_, err := db.Exec(s.ctx, sqlFunc())
 		if err != nil {
-			g.Log().Error(s.ctx, err)
+			g.Log().Warningf(s.ctx, "init table failed, err: %v", err)
 		}
 		count++
 		g.Log().Infof(s.ctx, "init table success, table count: %d", count)
@@ -72,7 +75,7 @@ func (s *SQLite) IintTable() {
 	// 执行创建默认用户SQL
 	_, err = db.Exec(s.ctx, getCreateDefaultUserSql, args...)
 	if err != nil {
-		g.Log().Error(s.ctx, err)
+		g.Log().Warningf(s.ctx, "create default user failed, err: %v", err)
 	}
 	g.Log().Infof(s.ctx, "create default user success, username: admin, password: admin123")
 }

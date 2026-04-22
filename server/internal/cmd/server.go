@@ -19,6 +19,8 @@ import (
 	"os"
 	"path/filepath"
 
+	_ "DockPad/internal/packed"
+
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/net/ghttp"
 	"github.com/urfave/cli/v3"
@@ -58,6 +60,27 @@ func (m *server) runApp(ctx context.Context, cmd *cli.Command) error {
 	fmt.Println("Running...")
 	service.NewService(ctx, cmd)
 	s := g.Server()
+
+	// 设置静态服务（web）
+	// 这里是打包最终的目录
+	// 例如命令：gf pack resource/public/html/dist internal/packed/data.go -n packed
+	// resource/public/html/dist的最后的目录为dist
+	// 需要导入 _ "DockPad/internal/packed" 才能直接使用
+	s.SetServerRoot("dist") // 设置后访问 / 即可访问到dist下的静态资源
+	// 重写
+	s.SetRewriteMap(map[string]string{
+		"/register":            "/",
+		"/admin":               "/",
+		"/admin/containers":    "/",
+		"/admin/compose":       "/",
+		"/admin/images":        "/",
+		"/admin/volumes":       "/",
+		"/admin/networks":      "/",
+		"/admin/registries":    "/",
+		"/admin/settings/user": "/",
+		"/admin/settings/totp": "/",
+	})
+
 	s.Group("/api/v1", func(group *ghttp.RouterGroup) {
 		// 中间件
 		group.Middleware(
