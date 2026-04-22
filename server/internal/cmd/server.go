@@ -85,7 +85,7 @@ func (m *server) runApp(ctx context.Context, cmd *cli.Command) error {
 		// 中间件
 		group.Middleware(
 			ghttp.MiddlewareHandlerResponse,
-			// middleware.Auth,
+			middleware.Auth,
 			middleware.CORS,
 		)
 		// 绑定路由对象
