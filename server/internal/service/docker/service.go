@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"runtime"
+	"time"
 )
 
 // StartDockerService 启动Docker服务
@@ -15,7 +16,17 @@ func (s *DockerService) StartDockerService() error {
 		return cmd.Run()
 	}
 	cmd := exec.Command("open", "-a", "Docker")
-	return cmd.Run()
+	if err := cmd.Run(); err != nil {
+		return err
+	}
+	for i := 0; i < 30; i++ {
+		cmd := exec.Command("docker", "info")
+		if cmd.Run() == nil {
+			return nil
+		}
+		time.Sleep(1 * time.Second)
+	}
+	return fmt.Errorf("Docker 启动超时")
 }
 
 // StopDockerService 停止Docker服务
@@ -24,8 +35,12 @@ func (s *DockerService) StopDockerService() error {
 		cmd := exec.Command("sudo", "systemctl", "stop", "docker")
 		return cmd.Run()
 	}
-	cmd := exec.Command("osascript", "-e", `quit app "Docker"`)
-	return cmd.Run()
+	cmd := exec.Command("osascript", "-e", `tell application "Docker" to quit`)
+	_ = cmd.Run()
+	time.Sleep(2 * time.Second)
+	killCmd := exec.Command("pkill", "-9", "-x", "com.docker.hyperkit")
+	killCmd.Run()
+	return nil
 }
 
 // RestartDockerService 重启Docker服务
@@ -35,31 +50,18 @@ func (s *DockerService) RestartDockerService() error {
 		return cmd.Run()
 	}
 	if err := s.StopDockerService(); err != nil {
-		return err
 	}
 	return s.StartDockerService()
 }
 
 // CheckDockerServiceStatus 检查Docker服务状态
 func (s *DockerService) CheckDockerServiceStatus() (string, error) {
-	if runtime.GOOS == "darwin" {
-		cmd := exec.Command("docker", "info")
-		_, err := cmd.CombinedOutput()
-		if err != nil {
-			return "offline", err
-		}
-		return "running", nil
-	}
-	cmd := exec.Command("systemctl", "is-active", "docker")
-	output, err := cmd.CombinedOutput()
+	cmd := exec.Command("docker", "info")
+	_, err := cmd.CombinedOutput()
 	if err != nil {
-		return "offline", err
+		return "offline", nil
 	}
-	status := string(output)
-	if status == "active\n" {
-		return "running", nil
-	}
-	return status, nil
+	return "running", nil
 }
 
 const daemonConfigPath = "/etc/docker/daemon.json"
