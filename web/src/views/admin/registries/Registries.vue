@@ -11,6 +11,15 @@
       <el-tabs v-model="activeTab">
         <el-tab-pane label="已登录仓库" name="logged">
           <div class="table-toolbar">
+            <el-button
+              type="danger"
+              @click="handleBatchLogout"
+              :loading="logging"
+              :disabled="selectedRegistries.length === 0"
+            >
+              <el-icon><SwitchButton /></el-icon>
+              批量登出 ({{ selectedRegistries.length }})
+            </el-button>
             <el-button @click="loadLoggedIn">
               <el-icon><Refresh /></el-icon>
               刷新
@@ -21,21 +30,12 @@
             v-loading="loadingLogged"
             stripe
             style="width: 100%; margin-top: 16px"
+            @selection-change="handleSelectionChange"
           >
-            <el-table-column prop="" label="仓库地址" min-width="200">
+            <el-table-column type="selection" width="55" fixed="left" />
+            <el-table-column label="仓库地址" min-width="200">
               <template #default="{ row }">
                 {{ row }}
-              </template>
-            </el-table-column>
-            <el-table-column label="操作" width="120" fixed="right">
-              <template #default="{ row }">
-                <el-button
-                  type="danger"
-                  size="small"
-                  @click="handleLogout(row)"
-                >
-                  登出
-                </el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -137,7 +137,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { Plus, Refresh } from "@element-plus/icons-vue";
+import { Plus, Refresh, SwitchButton } from "@element-plus/icons-vue";
 import {
   getLoggedInRegistriesAPI,
   loginRegistryAPI,
@@ -151,6 +151,7 @@ const activeTab = ref("logged");
 
 const loadingLogged = ref(false);
 const loggedInRegistries = ref<string[]>([]);
+const selectedRegistries = ref<string[]>([]);
 
 const loadingMirrors = ref(false);
 const mirrors = ref<{ url: string; insecure: boolean }[]>([]);
@@ -215,6 +216,34 @@ const handleLogout = async (serverAddress: string) => {
     ElMessage.success("登出成功");
     await loadLoggedIn();
   } catch {}
+};
+
+const handleSelectionChange = (selection: string[]) => {
+  selectedRegistries.value = selection;
+};
+
+const handleBatchLogout = async () => {
+  if (selectedRegistries.value.length === 0) {
+    ElMessage.warning("请先选择要登出的仓库");
+    return;
+  }
+  try {
+    await ElMessageBox.confirm(
+      `确定从 ${selectedRegistries.value.length} 个仓库登出吗?`,
+      "提示"
+    );
+    logging.value = true;
+    for (const addr of selectedRegistries.value) {
+      await logoutRegistryAPI({ server_address: addr });
+    }
+    ElMessage.success("批量登出成功");
+    selectedRegistries.value = [];
+    await loadLoggedIn();
+  } catch {
+    ElMessage.error("批量登出失败");
+  } finally {
+    logging.value = false;
+  }
 };
 
 const handleAddMirror = async () => {
