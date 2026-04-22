@@ -51,8 +51,8 @@ type PushImageReq struct {
 type PushImageRes struct{}
 
 type TagImageReq struct {
-	g.Meta  `path:"images/:name/tag" method:"POST" tags:"Images" summary:"为镜像打标签"`
-	Name    string `json:"name" dc:"源镜像名称"`
+	g.Meta  `path:"images/tag" method:"POST" tags:"Images" summary:"为镜像打标签"`
+	Name    string `json:"name" v:"required" dc:"源镜像名称"`
 	Target  string `json:"target" v:"required" dc:"目标镜像"`
 }
 

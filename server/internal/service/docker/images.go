@@ -18,26 +18,42 @@ func (s *DockerService) ListImages(ctx context.Context) ([]ImagesRes, error) {
 	}
 	for _, img := range images.Items {
 		imageID := strings.TrimPrefix(img.ID, "sha256:")[:12]
-		repotag := img.RepoTags[0]
-		name := strings.Split(repotag, ":")[0]
-		tag := strings.Split(repotag, ":")[1]
 
-		var sizeStr string
-		if img.Size >= 1000*1000*1000 {
-			sizeStr = fmt.Sprintf("%.1fGB", float64(img.Size)/(1000*1000*1000))
-		} else {
-			sizeStr = fmt.Sprintf("%dMB", int(float64(img.Size)/(1000*1000)+0.5))
+		if len(img.RepoTags) == 0 {
+			continue
 		}
-		// Format created time
-		createdTime := time.Unix(img.Created, 0).Format("2006-01-02 15:04:05")
 
-		resp = append(resp, ImagesRes{
-			Repository: name,
-			ImageID:    imageID,
-			Tag:        tag,
-			Size:       sizeStr,
-			Created:    createdTime,
-		})
+		for _, repotag := range img.RepoTags {
+			parts := strings.Split(repotag, ":")
+			var name, tag string
+			if len(parts) >= 2 {
+				name = strings.Join(parts[:len(parts)-1], ":")
+				tag = parts[len(parts)-1]
+			} else {
+				name = repotag
+				tag = "latest"
+			}
+
+			if tag == "" || name == "" {
+				continue
+			}
+
+			var sizeStr string
+			if img.Size >= 1000*1000*1000 {
+				sizeStr = fmt.Sprintf("%.1fGB", float64(img.Size)/(1000*1000*1000))
+			} else {
+				sizeStr = fmt.Sprintf("%dMB", int(float64(img.Size)/(1000*1000)+0.5))
+			}
+			createdTime := time.Unix(img.Created, 0).Format("2006-01-02 15:04:05")
+
+			resp = append(resp, ImagesRes{
+				Repository: name,
+				ImageID:    imageID,
+				Tag:        tag,
+				Size:       sizeStr,
+				Created:    createdTime,
+			})
+		}
 	}
 	return resp, nil
 }
