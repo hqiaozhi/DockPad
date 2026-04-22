@@ -5,13 +5,21 @@ import (
 )
 
 type SystemInfoResponse struct {
-	ServerVersion string
-	KernelVersion string
-	OS            string
-	Architecture  string
-	CPUs          int
-	TotalMemory   int64
-	DockerRootDir string
+	ServerVersion     string
+	KernelVersion     string
+	OS                string
+	Architecture      string
+	CPUs              int
+	TotalMemory       int64
+	DockerRootDir     string
+	Containers        int
+	RunningContainers int
+	PausedContainers  int
+	StoppedContainers int
+	Images            int
+	Volumes           int
+	Networks          int
+	BuildCache        int
 }
 
 func (s *System) GetSystemInfo(ctx context.Context) (res *SystemInfoResponse, err error) {
@@ -21,13 +29,21 @@ func (s *System) GetSystemInfo(ctx context.Context) (res *SystemInfoResponse, er
 	}
 
 	return &SystemInfoResponse{
-		ServerVersion: info.ServerVersion,
-		KernelVersion: info.KernelVersion,
-		OS:            info.OS,
-		Architecture:  info.Architecture,
-		CPUs:          info.CPUs,
-		TotalMemory:   info.TotalMemory,
-		DockerRootDir: info.DockerRootDir,
+		ServerVersion:     info.ServerVersion,
+		KernelVersion:     info.KernelVersion,
+		OS:                info.OS,
+		Architecture:      info.Architecture,
+		CPUs:              info.CPUs,
+		TotalMemory:       info.TotalMemory,
+		DockerRootDir:     info.DockerRootDir,
+		Containers:        info.Containers,
+		RunningContainers: info.RunningContainers,
+		PausedContainers:  info.PausedContainers,
+		StoppedContainers: info.StoppedContainers,
+		Images:            info.Images,
+		Volumes:           info.Volumes,
+		Networks:          info.Networks,
+		BuildCache:        info.BuildCache,
 	}, nil
 }
 

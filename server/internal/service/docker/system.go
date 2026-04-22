@@ -12,14 +12,32 @@ func (s *DockerService) GetSystemInfo(ctx context.Context) (SystemInfoRes, error
 		return SystemInfoRes{}, err
 	}
 
+	usage, err := s.Client.DiskUsage(ctx, client.DiskUsageOptions{})
+	if err != nil {
+		return SystemInfoRes{}, err
+	}
+
+	networks, err := s.Client.NetworkList(ctx, client.NetworkListOptions{})
+	if err != nil {
+		return SystemInfoRes{}, err
+	}
+
 	return SystemInfoRes{
-		ServerVersion: info.Info.ServerVersion,
-		KernelVersion: info.Info.KernelVersion,
-		OS:            info.Info.OperatingSystem,
-		Architecture:  info.Info.Architecture,
-		CPUs:          info.Info.NCPU,
-		TotalMemory:   info.Info.MemTotal,
-		DockerRootDir: info.Info.DockerRootDir,
+		ServerVersion:     info.Info.ServerVersion,
+		KernelVersion:     info.Info.KernelVersion,
+		OS:                info.Info.OperatingSystem,
+		Architecture:      info.Info.Architecture,
+		CPUs:              info.Info.NCPU,
+		TotalMemory:       info.Info.MemTotal,
+		DockerRootDir:     info.Info.DockerRootDir,
+		Containers:        info.Info.Containers,
+		RunningContainers: info.Info.ContainersRunning,
+		PausedContainers:  info.Info.ContainersPaused,
+		StoppedContainers: info.Info.ContainersStopped,
+		Images:            info.Info.Images,
+		Volumes:           len(usage.Volumes.Items),
+		Networks:          len(networks.Items),
+		BuildCache:        len(usage.BuildCache.Items),
 	}, nil
 }
 

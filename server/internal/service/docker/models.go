@@ -38,13 +38,21 @@ type VolumesRes struct {
 }
 
 type SystemInfoRes struct {
-	ServerVersion string `json:"server_version"`
-	KernelVersion string `json:"kernel_version"`
-	OS            string `json:"os"`
-	Architecture  string `json:"architecture"`
-	CPUs          int    `json:"cpus"`
-	TotalMemory   int64  `json:"total_memory"`
-	DockerRootDir string `json:"docker_root_dir"`
+	ServerVersion     string `json:"server_version"`
+	KernelVersion     string `json:"kernel_version"`
+	OS                string `json:"os"`
+	Architecture      string `json:"architecture"`
+	CPUs              int    `json:"cpus"`
+	TotalMemory       int64  `json:"total_memory"`
+	DockerRootDir     string `json:"docker_root_dir"`
+	Containers        int    `json:"containers"`
+	RunningContainers int    `json:"running_containers"`
+	PausedContainers  int    `json:"paused_containers"`
+	StoppedContainers int    `json:"stopped_containers"`
+	Images            int    `json:"images"`
+	Volumes           int    `json:"volumes"`
+	Networks          int    `json:"networks"`
+	BuildCache        int    `json:"build_cache"`
 }
 
 // DiskUsageRes 磁盘使用情况
