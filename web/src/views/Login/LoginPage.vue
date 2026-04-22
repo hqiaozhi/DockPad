@@ -92,7 +92,12 @@
 
 <script setup lang="ts">
 import { ref, reactive } from "vue";
-import { ElMessage, type FormInstance, type FormRules } from "element-plus";
+import {
+  ElMessage,
+  type FormInstance,
+  type FormRules,
+  type FormValidateCallback,
+} from "element-plus";
 import { useRouter } from "vue-router";
 import { useAuth } from "@/utils/auth";
 import {
@@ -119,14 +124,14 @@ const loginForm = reactive({
 const validateTotpCode = (
   _rule: unknown,
   value: string,
-  callback: ValidateCallback,
+  callback: FormValidateCallback,
 ) => {
   if (totpRequired.value && !value) {
-    callback(new Error("请输入验证码"));
+    callback(false);
   } else if (totpRequired.value && !/^\d{6}$/.test(value)) {
-    callback(new Error("请输入6位数字验证码"));
+    callback(false);
   } else {
-    callback();
+    callback(true);
   }
 };
 

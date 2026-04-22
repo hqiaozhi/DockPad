@@ -168,13 +168,23 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="showLogsDialog" title="项目日志" width="900px" align-center>
+    <el-dialog
+      v-model="showLogsDialog"
+      title="项目日志"
+      width="900px"
+      align-center
+    >
       <div class="logs-container">
         <pre class="logs-content">{{ logs }}</pre>
       </div>
     </el-dialog>
 
-    <el-dialog v-model="showInspectDialog" title="项目详情" width="700px" align-center>
+    <el-dialog
+      v-model="showInspectDialog"
+      title="项目详情"
+      width="700px"
+      align-center
+    >
       <el-descriptions :column="2" border v-if="inspectData">
         <el-descriptions-item label="项目名称">{{
           inspectData.name
@@ -195,7 +205,12 @@
       }}</pre>
     </el-dialog>
 
-    <el-dialog v-model="showFileManagerDialog" :title="fileSelectorMode ? '选择 YAML 文件' : '文件管理'" width="1000px" align-center>
+    <el-dialog
+      v-model="showFileManagerDialog"
+      :title="fileSelectorMode ? '选择 YAML 文件' : '文件管理'"
+      width="1000px"
+      align-center
+    >
       <div class="file-manager">
         <div class="file-toolbar" v-if="!fileSelectorMode">
           <el-breadcrumb :separator-icon="ArrowRight">
@@ -314,7 +329,12 @@
       </div>
     </el-dialog>
 
-    <el-dialog v-model="showCreateFileDialog" title="新建文件" width="500px" align-center>
+    <el-dialog
+      v-model="showCreateFileDialog"
+      title="新建文件"
+      width="500px"
+      align-center
+    >
       <el-form :model="createFileForm" label-width="100px">
         <el-form-item label="文件名" required>
           <el-input
@@ -334,7 +354,12 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="showCreateDirDialog" title="新建目录" width="500px" align-center>
+    <el-dialog
+      v-model="showCreateDirDialog"
+      title="新建目录"
+      width="500px"
+      align-center
+    >
       <el-form :model="createDirForm" label-width="100px">
         <el-form-item label="目录名" required>
           <el-input v-model="createDirForm.dir_name" placeholder="目录名称" />
@@ -351,7 +376,12 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="showEditorDialog" title="编辑文件" width="1200px" align-center>
+    <el-dialog
+      v-model="showEditorDialog"
+      title="编辑文件"
+      width="1200px"
+      align-center
+    >
       <div class="yaml-editor">
         <vue-monaco-editor
           v-model:value="editingContent"
@@ -433,7 +463,9 @@ const fileList = ref<FileInfo[]>([]);
 const fileLoading = ref(false);
 const currentDir = ref("");
 const fileSelectorMode = ref(false);
-const fileSelectorCallback = ref<((content: string, path: string) => void) | null>(null);
+const fileSelectorCallback = ref<
+  ((content: string, path: string) => void) | null
+>(null);
 
 const showCreateFileDialog = ref(false);
 const fileCreating = ref(false);
@@ -516,7 +548,10 @@ const handleCreate = async () => {
 
 const handleStart = async (project: ProjectInfo) => {
   try {
-    await ElMessageBox.confirm(`确定启动已停止的项目 "${project.name}" 吗?`, "提示");
+    await ElMessageBox.confirm(
+      `确定启动已停止的项目 "${project.name}" 吗?`,
+      "提示",
+    );
     loadingMap.value[project.name] = true;
     await startComposeProjectAPI({
       name: project.name,
@@ -564,7 +599,10 @@ const handleUp = async (project: ProjectInfo) => {
 
 const handleDown = async (project: ProjectInfo) => {
   try {
-    await ElMessageBox.confirm(`确定销毁项目 "${project.name}" 的容器吗?`, "提示");
+    await ElMessageBox.confirm(
+      `确定销毁项目 "${project.name}" 的容器吗?`,
+      "提示",
+    );
     loadingMap.value[project.name] = true;
     await downComposeProjectAPI({
       name: project.name,
@@ -647,7 +685,8 @@ const openFileSelector = () => {
   fileSelectorMode.value = true;
   fileSelectorCallback.value = (content: string, path: string) => {
     createForm.value.content = content;
-    createForm.value.dir_path = path.substring(0, path.lastIndexOf("/")) || path;
+    createForm.value.dir_path =
+      path.substring(0, path.lastIndexOf("/")) || path;
     showFileManagerDialog.value = false;
     fileSelectorMode.value = false;
   };

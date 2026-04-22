@@ -156,6 +156,7 @@ import {
   ElMessageBox,
   type FormInstance,
   type FormRules,
+  type FormValidateCallback,
 } from "element-plus";
 import {
   getMyInfoAPI,
@@ -234,12 +235,12 @@ const editFormRules: FormRules = {
 const validateConfirmPassword = (
   _rule: unknown,
   value: string,
-  callback: ValidateCallback,
+  callback: FormValidateCallback,
 ) => {
   if (value !== passwordForm.new_password) {
-    callback(new Error("两次输入的密码不一致"));
+    callback(false);
   } else {
-    callback();
+    callback(true);
   }
 };
 

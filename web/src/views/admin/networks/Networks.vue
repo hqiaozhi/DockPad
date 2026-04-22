@@ -148,8 +148,8 @@ const handleCreate = async () => {
   creating.value = true;
   try {
     const data = { ...createForm.value };
-    if (!data.subnet) delete data.subnet;
-    if (!data.gateway) delete data.gateway;
+    if (!data.subnet) Reflect.deleteProperty(data, "subnet");
+    if (!data.gateway) Reflect.deleteProperty(data, "gateway");
     await createNetworkAPI(data);
     ElMessage.success("网络创建成功");
     showCreateDialog.value = false;
