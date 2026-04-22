@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/moby/moby/client"
 )
@@ -82,15 +83,38 @@ func (s *DockerService) Logout(ctx context.Context, serverAddress string) error 
 		return err
 	}
 
-	// 删除指定仓库的认证信息
+	normalizedAddr := normalizeRegistryAddress(serverAddress)
+
 	if auths, ok := config["auths"].(map[string]interface{}); ok {
-		delete(auths, serverAddress)
+		if _, exists := auths[normalizedAddr]; exists {
+			delete(auths, normalizedAddr)
+		} else {
+			for key := range auths {
+				if normalizeRegistryAddress(key) == normalizedAddr {
+					delete(auths, key)
+					break
+				}
+			}
+		}
 		if len(auths) == 0 {
 			delete(config, "auths")
 		}
 	}
 
 	return writeDockerConfig(configPath, config)
+}
+
+func normalizeRegistryAddress(addr string) string {
+	addr = strings.TrimSuffix(addr, "/")
+	addr = strings.TrimPrefix(addr, "https://")
+	addr = strings.TrimPrefix(addr, "http://")
+	if addr == "docker.io" {
+		return "https://index.docker.io/v1/"
+	}
+	if !strings.Contains(addr, "/") {
+		addr = addr + "/library"
+	}
+	return addr
 }
 
 // LoginWithAuth 使用auth字段登录到Docker仓库（直接操作config.json文件）
