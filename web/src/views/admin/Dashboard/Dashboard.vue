@@ -380,8 +380,10 @@ onMounted(() => {
 <style scoped lang="scss">
 .dashboard-container {
   padding: 20px;
+  height: 100%;
+  box-sizing: border-box;
+  overflow-y: auto;
   background-color: #f5f7fa;
-  min-height: calc(100vh - 50px);
 }
 
 .card-header {

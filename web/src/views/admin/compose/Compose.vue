@@ -836,6 +836,9 @@ watch(showFileManagerDialog, (val) => {
 <style scoped lang="scss">
 .compose-page {
   padding: 20px;
+  height: 100%;
+  box-sizing: border-box;
+  overflow-y: auto;
 }
 
 .card-header {

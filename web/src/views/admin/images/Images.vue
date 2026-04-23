@@ -569,6 +569,9 @@ onMounted(() => {
 <style scoped lang="scss">
 .images-page {
   padding: 20px;
+  height: 100%;
+  box-sizing: border-box;
+  overflow-y: auto;
 }
 
 .card-header {

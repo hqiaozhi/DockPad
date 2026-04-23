@@ -178,6 +178,9 @@ onMounted(() => {
 <style scoped lang="scss">
 .volumes-page {
   padding: 20px;
+  height: 100%;
+  box-sizing: border-box;
+  overflow-y: auto;
 }
 
 .card-header {

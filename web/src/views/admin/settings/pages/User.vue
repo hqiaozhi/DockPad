@@ -428,6 +428,9 @@ const handleChangePassword = async () => {
 <style scoped>
 .user-management {
   padding: 20px;
+  height: 100%;
+  box-sizing: border-box;
+  overflow-y: auto;
 }
 
 .card-header {

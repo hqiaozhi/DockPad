@@ -306,6 +306,13 @@ const handleConfirmDisable = async () => {
 </script>
 
 <style scoped lang="scss">
+.totp-settings {
+  padding: 20px;
+  height: 100%;
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+
 .totp-card {
   margin-bottom: 20px;
 }
