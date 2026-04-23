@@ -163,6 +163,9 @@ cd DockPad
 # 构建
 make build
 
+# 初始化
+./bin/DockPad-darwin-arm64-v0.0.1 migrate -u admin -p admin123
+
 # 启动
 ./bin/DockPad-darwin-arm64-v0.0.1 run
 ```
@@ -174,6 +177,7 @@ make build
 主要配置项:
 - `server.address`: 服务监听地址 (默认 `:8000`)
 - `database.default.link`: 数据库连接字符串
+
 
 ## 前端环境变量
 
