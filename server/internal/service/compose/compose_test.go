@@ -40,7 +40,7 @@ func cleanupTestProject(t *testing.T, name string) {
 
 func TestGetProjectName(t *testing.T) {
 	ctx := context.Background()
-	svc := New(ctx, "", nil)
+	svc := New(ctx, nil)
 
 	yamlPath := setupTestProject(t, "test-get-name")
 	defer cleanupTestProject(t, "test-get-name")
@@ -61,7 +61,7 @@ func TestGetProjectName(t *testing.T) {
 
 func TestGetProjectState(t *testing.T) {
 	ctx := context.Background()
-	svc := New(ctx, "", nil)
+	svc := New(ctx, nil)
 
 	yamlPath := setupTestProject(t, "test-get-state")
 	defer cleanupTestProject(t, "test-get-state")
@@ -78,7 +78,7 @@ func TestGetProjectState(t *testing.T) {
 
 func TestCreateProject(t *testing.T) {
 	ctx := context.Background()
-	svc := New(ctx, "", nil)
+	svc := New(ctx, nil)
 
 	req := CreateProjectReq{
 		DirPath: "test-create",
@@ -104,7 +104,7 @@ func TestCreateProject(t *testing.T) {
 
 func TestCreateAndStartProject(t *testing.T) {
 	ctx := context.Background()
-	svc := New(ctx, "", nil)
+	svc := New(ctx, nil)
 
 	req := CreateProjectReq{
 		DirPath: "test-create-start",
@@ -134,7 +134,7 @@ func TestCreateAndStartProject(t *testing.T) {
 
 func TestStartProjectNoContainer(t *testing.T) {
 	ctx := context.Background()
-	svc := New(ctx, "", nil)
+	svc := New(ctx, nil)
 
 	yamlPath := setupTestProject(t, "test-start-no-container")
 	defer cleanupTestProject(t, "test-start-no-container")
@@ -147,7 +147,7 @@ func TestStartProjectNoContainer(t *testing.T) {
 
 func TestStopProjectStateValidation(t *testing.T) {
 	ctx := context.Background()
-	svc := New(ctx, "", nil)
+	svc := New(ctx, nil)
 
 	yamlPath := setupTestProject(t, "test-stop-validation")
 	defer cleanupTestProject(t, "test-stop-validation")
@@ -160,7 +160,7 @@ func TestStopProjectStateValidation(t *testing.T) {
 
 func TestUpDownFlow(t *testing.T) {
 	ctx := context.Background()
-	svc := New(ctx, "", nil)
+	svc := New(ctx, nil)
 
 	yamlPath := setupTestProject(t, "test-up-down")
 	defer cleanupTestProject(t, "test-up-down")
@@ -188,7 +188,7 @@ func TestUpDownFlow(t *testing.T) {
 
 func TestStopStartFlow(t *testing.T) {
 	ctx := context.Background()
-	svc := New(ctx, "", nil)
+	svc := New(ctx, nil)
 
 	yamlPath := setupTestProject(t, "test-stop-start")
 	defer cleanupTestProject(t, "test-stop-start")
@@ -228,7 +228,7 @@ func TestStopStartFlow(t *testing.T) {
 
 func TestRestartProject(t *testing.T) {
 	ctx := context.Background()
-	svc := New(ctx, "", nil)
+	svc := New(ctx, nil)
 
 	yamlPath := setupTestProject(t, "test-restart")
 	defer cleanupTestProject(t, "test-restart")
@@ -250,7 +250,7 @@ func TestRestartProject(t *testing.T) {
 
 func TestRemoveProject(t *testing.T) {
 	ctx := context.Background()
-	svc := New(ctx, "", nil)
+	svc := New(ctx, nil)
 
 	req := CreateProjectReq{
 		DirPath: "test-remove",
@@ -274,7 +274,7 @@ func TestRemoveProject(t *testing.T) {
 
 func TestValidateYaml(t *testing.T) {
 	ctx := context.Background()
-	svc := New(ctx, "", nil)
+	svc := New(ctx, nil)
 
 	yamlPath := setupTestProject(t, "test-validate")
 	defer cleanupTestProject(t, "test-validate")
@@ -291,7 +291,7 @@ func TestValidateYaml(t *testing.T) {
 
 func TestValidateYamlContent(t *testing.T) {
 	ctx := context.Background()
-	svc := New(ctx, "", nil)
+	svc := New(ctx, nil)
 
 	invalidContent := "services:\n  web:\n    image: [invalid"
 	res, err := svc.ValidateYamlContent(ctx, invalidContent)

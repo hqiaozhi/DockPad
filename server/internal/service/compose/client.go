@@ -61,7 +61,7 @@ func expandHomeDir(path string) string {
 	return path
 }
 
-func New(ctx context.Context, defaultDir string, cmd *cli.Command) *ComposeService {
+func New(ctx context.Context, cmd *cli.Command) *ComposeService {
 	workDir := expandHomeDir(cmd.String("work-dir"))
 
 	absDefaultDir, err := filepath.Abs(workDir)

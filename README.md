@@ -168,7 +168,7 @@ make build
 ```
 
 ## 配置说明
-
+（可以通过-f指定配置文件位置）
 后端配置文件: `server/manifest/config/config.yaml`
 
 主要配置项:
