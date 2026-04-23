@@ -59,6 +59,12 @@ func (m *server) Run() *cli.Command {
 				DefaultText: "~/.dockpad/compose",
 				Usage:       "compose work directory",
 			},
+			&cli.BoolFlag{
+				Name:        "enroll",
+				Value:       false,
+				DefaultText: "false",
+				Usage:       "enroll mode",
+			},
 		},
 	}
 }
