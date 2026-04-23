@@ -934,7 +934,6 @@ const connectTerminal = async () => {
       onOpen: () => {
         terminalConnected.value = true;
         ElMessage.success("终端已连接");
-        terminal?.write("\r\n\x1b[32mConnected to container\x1b[0m\r\n");
       },
       onClose: () => {
         terminalConnected.value = false;

@@ -12,6 +12,7 @@ func Auth(r *ghttp.Request) {
 		"/api/v1/auth/login",
 		"/api/v1/auth/register",
 		"/api/v1/auth/refresh-token",
+		"/api/v1/terminal", // 允许使用terminal，单独通过sessionid认证
 	}
 	isNoAuth := false
 	for _, path := range noAuthPaths {

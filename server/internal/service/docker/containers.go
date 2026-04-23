@@ -250,15 +250,15 @@ func (s *DockerService) InspectContainer(ctx context.Context, containerID string
 	}
 
 	result := ContainerInspectResult{
-		"id":        c.Container.ID,
-		"name":      c.Container.Name,
-		"image":     c.Container.Config.Image,
-		"created":   c.Container.Created,
-		"state":     c.Container.State,
-		"config":    c.Container.Config,
-		"host_config": c.Container.HostConfig,
+		"id":               c.Container.ID,
+		"name":             c.Container.Name,
+		"image":            c.Container.Config.Image,
+		"created":          c.Container.Created,
+		"state":            c.Container.State,
+		"config":           c.Container.Config,
+		"host_config":      c.Container.HostConfig,
 		"network_settings": c.Container.NetworkSettings,
-		"mounts":    c.Container.Mounts,
+		"mounts":           c.Container.Mounts,
 	}
 
 	return result, nil

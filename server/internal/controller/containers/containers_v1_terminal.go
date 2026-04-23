@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	"github.com/gogf/gf/v2/net/ghttp"
+	"github.com/google/uuid"
 	"github.com/gorilla/websocket"
 
 	v1 "DockPad/api/containers/v1"
@@ -34,7 +35,7 @@ var (
 )
 
 func (c *ControllerV1) CreateTerminal(ctx context.Context, req *v1.CreateTerminalReq) (res *v1.CreateTerminalRes, err error) {
-	sessionID := fmt.Sprintf("%d", len(sessions))
+	sessionID := uuid.New().String()
 	sessionMu.Lock()
 	sessions[sessionID] = &TerminalSession{
 		SessionID:   sessionID,
